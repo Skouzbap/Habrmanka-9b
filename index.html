@@ -1,0 +1,644 @@
+```html
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HABRMANKA 9.B — LEGENDY | Oficiální Fanpage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           DESIGN TOKENS: BAREVNÉ SCHÉMA 3 + 1 A 3 STYLY PÍSMA (OBŘÍ / VELKÉ / MALÉ)
+           ========================================================================== */
+        :root {
+            /* Tmavé pozadí & Glassmorphism vrstvy */
+            --bg-dark: #06080f;
+            --bg-card: rgba(15, 22, 38, 0.72);
+            --bg-card-hover: rgba(22, 32, 54, 0.88);
+            --bg-elevated: #0d1322;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+
+            /* 3 HLAVNÍ BARVY PRO SESTAVU */
+            --c-diamond: #38bdf8;       /* Barva 1: Diamantová modrá 💎 */
+            --c-diamond-soft: rgba(56, 189, 248, 0.14);
+            --c-diamond-border: rgba(56, 189, 248, 0.42);
+
+            --c-gold: #fbbf24;          /* Barva 2: Zlatá hvězda ⭐ */
+            --c-gold-soft: rgba(251, 191, 36, 0.14);
+            --c-gold-border: rgba(251, 191, 36, 0.42);
+
+            --c-purple: #a855f7;        /* Barva 3: Neonově fialová 👾 */
+            --c-purple-soft: rgba(168, 85, 247, 0.15);
+            --c-purple-border: rgba(168, 85, 247, 0.42);
+
+            /* +1 INFORMAČNÍ BARVA */
+            --c-info: #34d399;          /* Barva 4 (+1): Informační smaragdová */
+            --c-info-soft: rgba(52, 211, 153, 0.12);
+            --c-info-border: rgba(52, 211, 153, 0.38);
+
+            /* 3 PŘESNĚ ODLIŠENÉ VELIKOSTI PÍSMA */
+            --font-giant: clamp(2.15rem, 6vw, 3.6rem);  /* 1. OBŘÍ PÍSMO (900) */
+            --font-large: clamp(1.22rem, 2.5vw, 1.55rem); /* 2. VELKÉ PÍSMO (700) */
+            --font-small: 0.88rem;                        /* 3. MALÉ PÍSMO (400-500) */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.5;
+            position: relative;
+        }
+
+        /* ==========================================================================
+           ANIMOVANÉ POZADÍ: TECHNOLOGICKÁ MŘÍŽKA + PULZUJÍCÍ GLOW BLOBS
+           ========================================================================== */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 42px 42px;
+            mask-image: radial-gradient(circle at 50% 30%, black 35%, transparent 90%);
+            -webkit-mask-image: radial-gradient(circle at 50% 30%, black 35%, transparent 90%);
+            animation: gridMove 24s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 42px 42px; }
+        }
+
+        .glow-blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(95px);
+            z-index: -1;
+            opacity: 0.35;
+            pointer-events: none;
+            animation: pulseBlob 10s ease-in-out infinite alternate;
+        }
+
+        .blob-1 {
+            width: 380px;
+            height: 380px;
+            background: var(--c-diamond);
+            top: -110px;
+            left: -90px;
+        }
+
+        .blob-2 {
+            width: 340px;
+            height: 340px;
+            background: var(--c-purple);
+            top: 32%;
+            right: -100px;
+            animation-delay: -3s;
+        }
+
+        .blob-3 {
+            width: 320px;
+            height: 320px;
+            background: var(--c-gold);
+            bottom: -90px;
+            left: 18%;
+            opacity: 0.22;
+            animation-delay: -6s;
+        }
+
+        @keyframes pulseBlob {
+            0% { transform: scale(0.92) translate(0, 0); }
+            100% { transform: scale(1.12) translate(18px, -16px); }
+        }
+
+        /* ==========================================================================
+           TYPOGRAFICKÉ TŘÍDY (OBŘÍ / VELKÉ / MALÉ)
+           ========================================================================== */
+        .text-giant {
+            font-size: var(--font-giant);
+            font-weight: 900;
+            line-height: 1.08;
+            letter-spacing: -0.03em;
+        }
+
+        .text-large {
+            font-size: var(--font-large);
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: -0.015em;
+        }
+
+        .text-small {
+            font-size: var(--font-small);
+            font-weight: 400;
+            line-height: 1.45;
+        }
+
+        .text-small-bold {
+            font-size: var(--font-small);
+            font-weight: 500;
+        }
+
+        /* ==========================================================================
+           KONTEJNER A HLAVIČKA (HERO)
+           ========================================================================== */
+        .wrapper {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 24px 16px 64px;
+        }
+
+        .hero-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 26px;
+            padding: 30px 22px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            margin-bottom: 24px;
+        }
+
+        .hero-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 15%;
+            right: 15%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--c-diamond), var(--c-gold), var(--c-purple), transparent);
+        }
+
+        .ig-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--c-diamond);
+            margin-bottom: 14px;
+        }
+
+        .hero-title {
+            background: linear-gradient(135deg, #ffffff 10%, var(--c-diamond) 52%, var(--c-gold) 92%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+
+        .hero-subtitle {
+            color: var(--text-main);
+            max-width: 650px;
+            margin: 0 auto 14px;
+        }
+
+        .hashtags {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 22px;
+        }
+
+        .tag-chip {
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            color: var(--c-diamond);
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 20px;
+            border-radius: 14px;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease;
+            font-family: inherit;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-ig {
+            background: linear-gradient(135deg, var(--c-diamond), #0284c7);
+            color: #04101d;
+            font-weight: 700;
+            box-shadow: 0 8px 24px rgba(56, 189, 248, 0.3);
+        }
+
+        .btn-ig:hover {
+            box-shadow: 0 10px 30px rgba(56, 189, 248, 0.45);
+        }
+
+        .btn-school {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.16);
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .btn-school:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        /* ==========================================================================
+           BARVA 4 (+1): INFORMAČNÍ SMARAGDOVÝ PANEL (STATISTIKY & BIO)
+           ========================================================================== */
+        .info-panel {
+            background: linear-gradient(145deg, rgba(11, 28, 25, 0.85), rgba(15, 22, 38, 0.85));
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--c-info-border);
+            border-radius: 22px;
+            padding: 22px 20px;
+            margin-bottom: 28px;
+            box-shadow: 0 12px 35px rgba(52, 211, 153, 0.08);
+        }
+
+        .info-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .info-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: var(--c-info-soft);
+            border: 1px solid var(--c-info-border);
+            color: var(--c-info);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .stat-box {
+            background: rgba(6, 14, 18, 0.65);
+            border: 1px solid rgba(52, 211, 153, 0.22);
+            border-radius: 16px;
+            padding: 14px 10px;
+            text-align: center;
+        }
+
+        .stat-num {
+            color: var(--c-info);
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+        }
+
+        .info-footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(52, 211, 153, 0.2);
+        }
+
+        .info-note {
+            color: #a7f3d0;
+        }
+
+        .btn-copy-info {
+            background: var(--c-info-soft);
+            border: 1px solid var(--c-info-border);
+            color: var(--c-info);
+            padding: 9px 15px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-copy-info:hover {
+            background: rgba(52, 211, 153, 0.22);
+        }
+
+        /* ==========================================================================
+           LEGENDA 3+1 BAREV & OVLÁDACÍ PANEL (FILTR + HLEDÁNÍ)
+           ========================================================================== */
+        .controls-section {
+            margin-bottom: 22px;
+        }
+
+        .section-heading {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .color-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .legend-dot {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .filter-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .filter-btn {
+            padding: 9px 14px;
+            border-radius: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.16s ease;
+        }
+
+        .filter-btn.active[data-filter="all"] {
+            background: rgba(255, 255, 255, 0.14);
+            border-color: rgba(255, 255, 255, 0.35);
+            color: #ffffff;
+        }
+
+        .filter-btn.active[data-filter="diamond"] {
+            background: var(--c-diamond-soft);
+            border-color: var(--c-diamond-border);
+            color: var(--c-diamond);
+        }
+
+        .filter-btn.active[data-filter="gold"] {
+            background: var(--c-gold-soft);
+            border-color: var(--c-gold-border);
+            color: var(--c-gold);
+        }
+
+        .filter-btn.active[data-filter="purple"] {
+            background: var(--c-purple-soft);
+            border-color: var(--c-purple-border);
+            color: var(--c-purple);
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1 1 240px;
+            max-width: 340px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 14px 10px 36px;
+            border-radius: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            font-family: inherit;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--c-diamond);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        /* ==========================================================================
+           MŘÍŽKA 12 ČLENŮ SESTAVY (SQUAD GRID)
+           ========================================================================== */
+        .squad-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+            gap: 16px;
+            margin-bottom: 34px;
+        }
+
+        .member-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 18px;
+            border: 1px solid var(--border-subtle);
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .member-card:hover {
+            transform: translateY(-4px);
+            background: var(--bg-card-hover);
+        }
+
+        /* Barevné varianty karet podle 3 hlavních barev */
+        .member-card.theme-diamond {
+            border-color: var(--c-diamond-border);
+            box-shadow: 0 8px 25px rgba(56, 189, 248, 0.08);
+        }
+        .member-card.theme-diamond:hover {
+            box-shadow: 0 12px 32px rgba(56, 189, 248, 0.2);
+        }
+
+        .member-card.theme-gold {
+            border-color: var(--c-gold-border);
+            box-shadow: 0 8px 25px rgba(251, 191, 36, 0.07);
+        }
+        .member-card.theme-gold:hover {
+            box-shadow: 0 12px 32px rgba(251, 191, 36, 0.18);
+        }
+
+        .member-card.theme-purple {
+            border-color: var(--c-purple-border);
+            box-shadow: 0 8px 25px rgba(168, 85, 247, 0.08);
+        }
+        .member-card.theme-purple:hover {
+            box-shadow: 0 12px 32px rgba(168, 85, 247, 0.2);
+        }
+
+        /* Speciální dvojitý rámeček pro zakladatele Maxe */
+        .member-card.is-boss {
+            background: linear-gradient(155deg, rgba(16, 30, 52, 0.9), rgba(32, 26, 14, 0.85));
+            border: 1.5px solid var(--c-diamond);
+            box-shadow: 0 10px 30px rgba(56, 189, 248, 0.16), inset 0 0 20px rgba(251, 191, 36, 0.06);
+        }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .avatar-circle {
+            width: 54px;
+            height: 54px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .theme-diamond .avatar-circle {
+            background: var(--c-diamond-soft);
+            border: 1px solid var(--c-diamond-border);
+            color: var(--c-diamond);
+        }
+
+        .theme-gold .avatar-circle {
+            background: var(--c-gold-soft);
+            border: 1px solid var(--c-gold-border);
+            color: var(--c-gold);
+        }
+
+        .theme-purple .avatar-circle {
+            background: var(--c-purple-soft);
+            border: 1px solid var(--c-purple-border);
+            color: var(--c-purple);
+        }
+
+        .boss-crown {
+            position: absolute;
+            top: -9px;
+            right: -7px;
+            font-size: 1rem;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+        }
+
+        .member-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .member-nick {
+            display: inline-block;
+            margin-bottom: 3px;
+        }
+
+        .theme-diamond .member-nick { color: var(--c-diamond); }
+        .theme-gold .member-nick { color: var(--c-gold); }
+        .theme-purple .member-nick { color: var(--c-purple); }
+
+        .member-name {
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .member-role {
+            color: var(--text-muted);
+        }
+
+        .card-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .respect-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--c-gold);
+        }
+
+        .detail-hint {
+            color: var(--text-muted);
+        }
+
+        /* ==========================================================================
+           SEKCE: ⭐⭐ EDITY ⭐⭐ & HLÁŠKY 9.B
+           ========================================================================== */
+        .highlights-panel {
+            background: var(--bg-card);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--c-purple-border);
+            border-radius: 22px;
+            
