@@ -9,7 +9,7 @@
  * @param {number} [options.flashOpacity=0.85] - Maximální neprůhlednost záblesku (0-1)
  * @param {number} [options.zIndex=9999] - Z-index overlay canvasu
  */
-export function triggerConfettiFlash(options = {}) {
+function triggerConfettiFlash(options = {}) {
   if (typeof document === 'undefined') return;
 
   const {
