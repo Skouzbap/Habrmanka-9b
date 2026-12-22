@@ -1,0 +1,2189 @@
+  <script type="text/plain" id="game3-vaper-source"><!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tajný Vaper: Hodina s Jankovou — Habrmanka 9.B</title>
+<style>
+  :root {
+    --bg: #0b1220; --surface: #1e293b; --border: #334155;
+    --text: #e5e7eb; --muted: #94a3b8;
+    --cyan: #22d3ee; --cyan-deep: #06b6d4; --gold: #facc15;
+    --green: #10b981; --red: #f43f5e; --pink: #ec4899;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden; user-select: none;
+  }
+  #app {
+    max-width: 560px; margin: 0 auto; height: 100%;
+    display: flex; flex-direction: column;
+    padding: 7px 9px calc(8px + env(safe-area-inset-bottom)); gap: 6px;
+  }
+  .hud { display: flex; align-items: center; gap: 6px; }
+  .pill {
+    border-radius: 14px; padding: 5px 10px; background: var(--surface);
+    border: 2px solid var(--border); font-weight: 800; font-size: 12px; white-space: nowrap;
+  }
+  .score { display: flex; flex-direction: column; line-height: 1.05; }
+  .score small { font-size: 9px; letter-spacing: .12em; color: var(--muted); }
+  .score b { font-size: 20px; color: var(--cyan); }
+  .sp { flex: 1; }
+  .status { border-color: var(--green); color: #6ee7b7; overflow: hidden; text-overflow: ellipsis; max-width: 48%; }
+  .status.warn { border-color: var(--gold); color: var(--gold); }
+  .status.danger { border-color: var(--red); color: #fda4af; animation: pulse 0.5s infinite; }
+  @keyframes pulse { 50% { opacity: 0.65; } }
+  .icobtn { font-size: 16px; padding: 5px 9px; cursor: pointer; color: #e2e8f0; }
+  .icobtn.on { border-color: #fb7185; background: rgba(244, 63, 94, 0.2); }
+  .rows {
+    display: flex; gap: 5px; background: #111b2e; border: 2px solid #243049;
+    border-radius: 16px; padding: 3px; align-self: flex-start;
+  }
+  .rows button {
+    border: 0; border-radius: 12px; padding: 6px 10px; font-weight: 800; font-size: 12px;
+    background: var(--surface); color: #cbd5e1; cursor: pointer; transition: 0.15s;
+  }
+  .rows button.on { background: var(--cyan-deep); color: #fff; }
+  #stage {
+    position: relative; flex: 1; min-height: 0; border-radius: 20px; overflow: hidden;
+    border: 2px solid #4f46e5; background: #070a16; touch-action: none;
+  }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .combo-pill {
+    position: absolute; top: 8px; left: 8px; background: rgba(15, 23, 42, 0.92);
+    border: 1.5px solid var(--gold); color: var(--gold); padding: 4px 10px;
+    border-radius: 999px; font-weight: 900; font-size: 12px;
+    z-index: 5; opacity: 0; transition: opacity 0.18s; pointer-events: none;
+  }
+  .combo-pill.show { opacity: 1; }
+  .ach-toast {
+    position: absolute; top: 8px; right: 8px; background: rgba(15, 23, 42, 0.95);
+    border: 1.5px solid var(--green); color: #a7f3d0; padding: 5px 10px; border-radius: 12px;
+    font-weight: 800; font-size: 11px; z-index: 6; opacity: 0; transform: translateY(-8px);
+    transition: opacity 0.25s, transform 0.25s; max-width: 62%; pointer-events: none;
+  }
+  .ach-toast.show { opacity: 1; transform: translateY(0); }
+  .skip-btn {
+    position: absolute; bottom: 10px; right: 10px; background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.32); color: #f8fafc; font-size: 12px; font-weight: 800;
+    padding: 7px 12px; border-radius: 999px; cursor: pointer; display: none; z-index: 12;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+  .skip-btn.show { display: inline-flex; align-items: center; gap: 4px; }
+  .ov {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    padding: 8px 10px; background: radial-gradient(circle at 50% 40%, rgba(16, 22, 46, 0.91), rgba(5, 7, 16, 0.96));
+    overflow: auto; z-index: 10;
+  }
+  .ov.show { display: flex; }
+  .card { width: 100%; max-width: 410px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .ov-badge {
+    background: rgba(99, 102, 241, 0.28); border: 1px solid rgba(129, 140, 248, 0.55);
+    color: #c7d2fe; font-size: 10px; font-weight: 800; padding: 3px 10px; border-radius: 999px;
+    letter-spacing: .05em; text-transform: uppercase;
+  }
+  h1 { margin: 0; font-size: 20px; line-height: 1.12; color: #fff; font-weight: 900; }
+  .ov-sub { margin: 0; font-size: 11px; color: #cbd5e1; line-height: 1.28; max-width: 345px; }
+  .rowcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: 100%; }
+  .rc {
+    border: 1.5px solid var(--border); border-radius: 11px; background: var(--surface);
+    padding: 5px 3px; cursor: pointer; color: #cbd5e1; font-size: 9.5px; line-height: 1.18; transition: 0.15s;
+  }
+  .rc b { display: block; font-size: 11px; color: #fb7185; }
+  .rc em { display: block; font-style: normal; font-weight: 800; color: var(--gold); font-size: 10.5px; margin: 1px 0; }
+  .rc.on { border-color: var(--cyan); background: #083344; box-shadow: 0 0 0 1.5px var(--cyan); }
+  .flavors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: 100%; }
+  .fl {
+    border: 1.5px solid var(--border); border-radius: 11px; background: var(--surface);
+    padding: 4px 2px; cursor: pointer; color: #cbd5e1; font-size: 9.5px; font-weight: 800; line-height: 1.15; transition: 0.15s;
+  }
+  .fl span { display: block; font-size: 14px; line-height: 1.1; margin-bottom: 1px; }
+  .fl em { display: block; font-style: normal; color: var(--muted); font-size: 9px; font-weight: 700; }
+  .fl.on { border-color: var(--pink); background: #3b0a2a; box-shadow: 0 0 0 1.5px var(--pink); color: #fff; }
+  .fl.on em { color: #fbcfe8; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .chip { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); color: #e2e8f0; font-size: 10px; font-weight: 700; padding: 2.5px 7.5px; border-radius: 999px; }
+  .go {
+    border: 0; border-radius: 14px; padding: 10px 24px; font-size: 14px; font-weight: 900; color: #fff;
+    background: linear-gradient(135deg, #6366f1, #38bdf8); cursor: pointer;
+    box-shadow: 0 4px 0 #3730a3, 0 8px 20px rgba(99, 102, 241, 0.4); transition: transform 0.1s; margin-top: 1px;
+  }
+  .go:active { transform: translateY(2px); box-shadow: 0 2px 0 #3730a3; }
+  .go.green { background: linear-gradient(135deg, var(--green), #0d9488); box-shadow: 0 4px 0 #065f46; }
+  .q { width: 100%; border: 2.5px solid #f59e0b; border-radius: 20px; background: #0f172a; padding: 9px; text-align: left; }
+  .qh { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 6px; }
+  .qh b { color: #fbbf24; font-size: 14.5px; display: block; }
+  .qh span { font-size: 10.5px; color: var(--muted); }
+  .qn { border: 1.5px solid #fbbf24; border-radius: 999px; padding: 3px 9px; font-weight: 800; font-size: 11px; color: #fbbf24; background: #3a2a0a; white-space: nowrap; }
+  .qq { background: var(--surface); border: 1.5px solid var(--border); border-radius: 13px; padding: 7px 9px; margin-bottom: 6px; }
+  .qq small { display: block; color: #fbbf24; font-weight: 900; font-size: 10px; margin-bottom: 2px; }
+  .qq div { font-weight: 800; font-size: 13.5px; line-height: 1.24; }
+  .opt {
+    display: flex; gap: 7px; align-items: center; width: 100%; text-align: left;
+    border: 1.5px solid var(--border); border-radius: 12px; background: var(--surface);
+    color: var(--text); padding: 7px 8px; margin-bottom: 5px; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.12s;
+  }
+  .opt:active { transform: scale(0.98); }
+  .opt i { font-style: normal; width: 22px; height: 22px; flex: none; border-radius: 7px; background: var(--border); color: #fbbf24; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11px; }
+  .opt.ok { background: #065f46; border-color: var(--green); }
+  .opt.bad { background: #4c0519; border-color: var(--red); }
+  .verdict { text-align: center; font-weight: 900; font-size: 11.5px; min-height: 16px; }
+  .ov.over { background: rgba(127, 29, 29, 0.92); }
+  .over h1 { color: #fb7185; font-size: 20px; }
+  .quote { width: 100%; border: 2px solid #be123c; border-radius: 15px; background: #0f172a; padding: 8px 10px; font-style: italic; font-size: 12px; line-height: 1.32; }
+  .quote small { display: block; font-style: normal; font-weight: 900; color: #fb7185; font-size: 10px; margin-bottom: 3px; }
+  .stats { display: flex; gap: 8px; justify-content: center; }
+  .stat { background: #0f172a; border: 2px solid var(--border); border-radius: 13px; padding: 5px 14px; }
+  .stat small { display: block; font-size: 9.5px; font-weight: 800; color: var(--muted); }
+  .stat b { font-size: 21px; }
+  .share-row { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; }
+  .share-btn {
+    border: 0; border-radius: 999px; padding: 8px 14px; font-size: 12.5px; font-weight: 900; color: #fff;
+    background: linear-gradient(135deg, #229ed9, var(--cyan)); cursor: pointer;
+    box-shadow: 0 4px 0 #0284c7; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .share-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0284c7; }
+  .share-btn.ghost { background: rgba(255, 255, 255, 0.09); border: 1.5px solid #475569; color: #f1f5f9; box-shadow: 0 4px 0 #1e293b; }
+  .toast {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(18px);
+    background: rgba(15, 23, 42, 0.96); border: 2px solid var(--green); color: #a7f3d0;
+    font-size: 12.5px; font-weight: 800; padding: 8px 15px; border-radius: 999px; z-index: 100;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .meter { display: flex; align-items: center; gap: 8px; }
+  .meter label { font-weight: 900; font-size: 11px; color: #cbd5e1; white-space: nowrap; }
+  .bar { flex: 1; height: 11px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), #a3e635, var(--gold), #fb923c, var(--red)); transition: width 0.08s; }
+  .info { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 800; color: var(--cyan); min-height: 15px; }
+  .info .w { color: #4ade80; text-align: right; }
+  #hold {
+    width: 100%; border: 0; border-radius: 19px; padding: 13px 10px; font-size: 15.5px; font-weight: 900;
+    letter-spacing: .03em; color: #fff; background: linear-gradient(135deg, #3b82f6, #6366f1);
+    box-shadow: 0 5px 0 #1e3a8a, 0 8px 18px rgba(59, 130, 246, 0.32);
+    touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer;
+  }
+  #hold.down { transform: translateY(3px); box-shadow: 0 2px 0 #1e3a8a; background: linear-gradient(135deg, var(--pink), #8b5cf6); }
+  #hold:disabled { opacity: 0.5; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hud">
+    <div class="pill score"><small>BODY</small><b id="sc">0</b></div>
+    <div class="sp"></div>
+    <div class="pill status" id="status">✍️ Učí přírodopis…</div>
+    <button class="pill icobtn on" id="voiceBtn" type="button" aria-label="Hlas Jankové">🗣️</button>
+    <button class="pill icobtn" id="snd" type="button" aria-label="Zvuk">🔊</button>
+  </div>
+  <div class="rows" id="rowTabs">
+    <button type="button" data-r="0">1. řada</button>
+    <button type="button" data-r="1">2. řada</button>
+    <button type="button" data-r="2" class="on">3. řada</button>
+  </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div class="combo-pill" id="comboPill">🔥 ×1.0</div>
+    <div class="ach-toast" id="achToast"></div>
+    <button class="skip-btn" id="skipBtn" type="button">Přeskočit ⏭️</button>
+
+    <div class="ov show" id="ovStart">
+      <div class="card">
+        <span class="ov-badge">💨 HODINA CHEMIE • MLUVENÝ HLAS</span>
+        <h1>Tajný Vaper</h1>
+        <p class="ov-sub">Piš si zápisky a tajně potahuj, dokud je Janková zády. Když se otočí, musí vape zmizet do ruky!</p>
+        <div class="rowcards" id="rowCards"></div>
+        <div class="flavors" id="flavorCards"></div>
+        <div class="chips">
+          <span class="chip">✍️ Zápisky</span>
+          <span class="chip">💨 Drž / Mezerník</span>
+          <span class="chip">🗣️ Mluví u tabule</span>
+          <span class="chip">🏛️ Cesta do ředitelny</span>
+        </div>
+        <button class="go" id="goBtn" type="button">▶️ Začít hodinu</button>
+      </div>
+    </div>
+
+    <div class="ov" id="ovQuiz">
+      <div class="card">
+        <div class="q">
+          <div class="qh">
+            <div><b>🏛️ Ředitelna – Výslech</b><span>Vymluv se ze všech 3 otázek.</span></div>
+            <div class="qn" id="qn">Otázka 1 / 3</div>
+          </div>
+          <div class="qq"><small>👔 PAN ŘEDITEL SE PTÁ:</small><div id="qt"></div></div>
+          <div id="opts"></div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ov over" id="ovOver">
+      <div class="card">
+        <div style="font-size:30px;line-height:1.05">📞📜😡</div>
+        <h1>DŮTKA A HOVOR DOMŮ!</h1>
+        <div class="quote"><small>JANKOVÁ ZAVOLALA RODIČŮM:</small><span id="callTxt"></span></div>
+        <div class="stats">
+          <div class="stat"><small>SKÓRE</small><b id="fs" style="color:#22d3ee">0</b></div>
+          <div class="stat"><small>REKORD</small><b id="fb" style="color:#facc15">0</b></div>
+        </div>
+        <div class="share-row">
+          <button class="share-btn" id="shareBtn" type="button">📤 Sdílet skóre</button>
+          <button class="share-btn ghost" id="copyBtn" type="button">📋 Kopírovat</button>
+        </div>
+        <button class="go green" id="againBtn" type="button">🔄 Hrát znovu</button>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="meter"><label>HUSTOTA PÁRY:</label><div class="bar"><div id="bar"></div></div></div>
+    <div class="info"><span id="rowInfo">3. řada (1.0× body)</span><span class="w" id="hearInfo"></span></div>
+  </div>
+  <button id="hold" type="button">💨 DRŽ PRO TAJNÝ POTAH</button>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $("cv"), ctx = cv.getContext("2d");
+  var DW = 360, DH = 440, k = 1, ox = 0, oy = 0, dpr = 1;
+  var TWO_PI = Math.PI * 2;
+
+  var ROWS = [
+    { m: 2.5, hear: 1.0, name: "1. řada", txt: "Slyší za 1.0 s" },
+    { m: 1.5, hear: 2.0, name: "2. řada", txt: "Slyší za 2.0 s" },
+    { m: 1.0, hear: Infinity, name: "3. řada", txt: "Neslyší tě" }
+  ];
+
+  var FLAVORS = [
+    { id: "straw", name: "Jahoda", icon: "🍓", color: "#fb7185", dark: "#9f1239", body: "#3b1d2a", trim: "#f43f5e", smoke: "252,190,210", smokeRgb: [252, 190, 210], mult: 1.0 },
+    { id: "blue", name: "Borůvka", icon: "🫐", color: "#818cf8", dark: "#3730a3", body: "#1e2240", trim: "#6366f1", smoke: "205,212,255", smokeRgb: [205, 212, 255], mult: 1.2 },
+    { id: "lemon", name: "Citron", icon: "🍋", color: "#facc15", dark: "#a16207", body: "#332c14", trim: "#eab308", smoke: "255,244,195", smokeRgb: [255, 244, 195], mult: 1.4 },
+    { id: "mint", name: "Mentol", icon: "🍬", color: "#34d399", dark: "#065f46", body: "#142f2a", trim: "#10b981", smoke: "198,250,235", smokeRgb: [198, 250, 235], mult: 1.6 }
+  ];
+
+  var CHALK_LINES = [
+    ["PŘÍRODOPIS & CHEMIE — Janková", "6 CO₂ + 6 H₂O → C₆H₁₂O₆ + 6 O₂", "H₂SO₄ + 2 NaOH → Na₂SO₄ + 2 H₂O"],
+    ["PŘÍRODOPIS & CHEMIE — Janková", "2 H₂ + O₂ → 2 H₂O (syntéza vody)", "Fotosyntéza probíhá v chloroplastech"],
+    ["PŘÍRODOPIS & CHEMIE — Janková", "CaCO₃ → CaO + CO₂ (vápenec)", "Dýchání: C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O"],
+    ["PŘÍRODOPIS & CHEMIE — Janková", "NaOH + HCl → NaCl + H₂O", "Buňka = základní stavební jednotka"]
+  ];
+
+  var NOTE_LINES = [
+    "Fotosyntéza – zápis",
+    "6 CO₂ + 6 H₂O →",
+    "  C₆H₁₂O₆ + 6 O₂",
+    "chlorofyl = zelený",
+    "H₂SO₄ – žíravina!",
+    "NaOH + HCl → NaCl"
+  ];
+
+  var LINES = [
+    "Dneska probíráme fotosyntézu a chlorofyl v zelených listech!",
+    "Valenční elektrony určují chemické vlastnosti každého prvku!",
+    "Kyselina sírová H2SO4 je silná žíravina, pozor na ni!",
+    "Rovnice musíme vyčíslit, jinak neplatí zákon zachování hmotnosti!",
+    "Mitochondrie jsou energetické centrály každé buňky!",
+    "Periodická tabulka prvků — Mendělejev ji sestavil podle hmotnosti!",
+    "Fotosyntéza potřebuje světlo, vodu a oxid uhličitý!",
+    "Kyselina chlorovodíková HCl je v žaludku a rozpouští potravu!",
+    "Buněčná membrána je polopropustná — pouští jen některé látky!",
+    "Oxidace je děj, při kterém látka přijímá kyslík!",
+    "Chlorofyl pohlcuje modré a červené světlo, zelené odráží!",
+    "Disociace — elektrolyty se ve vodě štěpí na ionty!"
+  ];
+
+  var TURN_LINES = [
+    "Ticho tam!", "Pozor, dívám se!", "Co to tu tak voní?",
+    "Co to tam syčí?", "Koukejte na tabuli!"
+  ];
+
+  var QUIZ = [
+    { q: "Proč jste měl pod lavicí hustý oblak páry, když se paní učitelka otočila?", o: ["Vapoval jsem elektronickou cigaretu.", "Pálil jsem vonné tyčinky na přivolání dobré známky.", "Byl to jenom odpar z mého experimentu s destilací."], c: 2 },
+    { q: "Proč vám v lavici tak hlasitě syčelo?", o: ["Vapoval jsem.", "Mobil mi připomněl domácí úkol z chemie.", "Protékal mi sifon z pokusu o výrobu oxidu uhličitého."], c: 2 },
+    { q: "Co jste to foukal pod lavicí?", o: ["Vape páru.", "Odfukoval jsem prach z tabulky.", "Testoval jsem proudění vzduchu pro referát z fyziky."], c: 2 },
+    { q: "Proč celá zadní řada voní po lesních jahodách a mentolu?", o: ["Můj nový vape.", "Použil jsem osvěžovač vzduchu do třídy.", "Přinesl jsem si svačinu s jahodovým jogurtem."], c: 2 },
+    { q: "Proč jste měl v ruce něco, co bliká modrým světlem?", o: ["Vape.", "Powerbanka.", "Indikátor nabíjení mé LED žárovky na pokusy."], c: 2 },
+    { q: "Co to bylo za oblak, který se valil z vaší lavice?", o: ["Vape.", "Pára z horkého čaje.", "Odpařená kyselina sírová z pokusu."], c: 2 }
+  ];
+
+  var CALLS = [
+    "Haló, maminko? Tady Janková ze školy! Váš syn si v mé hodině pod lavicí vapuje elektronku!",
+    "Dobrý den, tady Janková. Váš syn dnes místo fotosyntézy dělal z lavice komín! Přijeďte si pro něj.",
+    "Haló? Janková ze školy. Váš potomek si ze třídy udělal dýmovnici a ještě to voní po jahodách!"
+  ];
+
+  var ACHIEVEMENTS = [
+    { id: "first_hit", name: "První závan", desc: "Poprvé vapuj!", done: false },
+    { id: "score_500", name: "Půl tisíce", desc: "Získej 500 bodů", done: false },
+    { id: "score_1000", name: "Legenda", desc: "Získej 1000 bodů", done: false },
+    { id: "ninja", name: "Ninja 3. řada", desc: "Přežij 60 s ve 3. řadě", done: false },
+    { id: "combo_5", name: "Combo mistr", desc: "Dostaň combo ×5", done: false }
+  ];
+
+  var row = 2, flavor = 0, st = "idle", score = 0, best = 0;
+  var hold = false, holdT = 0, bubble = 0, popAcc = 0, sizzleT = 0;
+  var puffBlend = 0, coilHeat = 0, prevPuffBlend = 0, liquidSlosh = 0, liquidSloshVel = 0;
+  var noteProgress = 1.65, exhaleT = 0, writeSpeed = 1, lastHold = false, teacherTurnAnim = 0;
+  var pops = [], t = 0, last = 0, chalkIdx = 0, chalkT = 0;
+  var sound = true, voiceOn = true, shake = 0, flash = 0;
+  var teacher = { phase: "back", t: 3.5 };
+  var quiz = { list: [], i: 0, lock: false };
+  var combo = 1, comboT = 0, gameTime = 0;
+  var escort = { phase: 1, t: 0, kidSaid: false, doorOpen: 0, why: "" };
+  var stampT = 0, lastDtmf = -1, stampHit = false;
+  var particles = [];
+  var hazeBands = [
+    { x: 25, y: 392, w: 130, spd: 12, ph: 0.4 },
+    { x: 165, y: 374, w: 150, spd: -9, ph: 1.9 },
+    { x: 95, y: 342, w: 160, spd: 8, ph: 3.2 },
+    { x: 220, y: 306, w: 135, spd: -10, ph: 4.5 }
+  ];
+  var audioCtx = null, noiseBuf = null;
+
+  try { best = parseInt(localStorage.getItem("vaper_best") || "0", 10) || 0; } catch (e) {}
+  try {
+    var saved = localStorage.getItem("vaper_ach");
+    if (saved) {
+      var arr = JSON.parse(saved);
+      ACHIEVEMENTS.forEach(function (a, i) { if (arr[i]) a.done = true; });
+    }
+  } catch (e) {}
+
+  /* ---------- Pre-renderované měkké obláčky páry ---------- */
+  var smokeSprites = [];
+  function buildSmokeSprites() {
+    smokeSprites = [];
+    for (var fi = 0; fi < FLAVORS.length; fi++) {
+      var rgb = FLAVORS[fi].smokeRgb;
+      var r = Math.round(244 * 0.64 + rgb[0] * 0.36);
+      var g = Math.round(246 * 0.64 + rgb[1] * 0.36);
+      var b = Math.round(252 * 0.64 + rgb[2] * 0.36);
+      var set = [];
+      for (var v = 0; v < 2; v++) {
+        var c = document.createElement("canvas");
+        c.width = 96; c.height = 96;
+        var gctx = c.getContext("2d");
+        var lobes = v === 0
+          ? [[48, 48, 42, 0.54], [33, 42, 27, 0.34], [62, 45, 25, 0.32], [48, 31, 25, 0.31], [50, 62, 23, 0.25]]
+          : [[48, 48, 41, 0.52], [32, 54, 27, 0.34], [64, 52, 25, 0.32], [42, 33, 25, 0.30], [58, 37, 23, 0.28]];
+        for (var l = 0; l < lobes.length; l++) {
+          var lb = lobes[l];
+          var gr = gctx.createRadialGradient(lb[0], lb[1], 1, lb[0], lb[1], lb[2]);
+          gr.addColorStop(0, "rgba(" + r + "," + g + "," + b + "," + lb[3] + ")");
+          gr.addColorStop(0.52, "rgba(" + r + "," + g + "," + b + "," + (lb[3] * 0.44) + ")");
+          gr.addColorStop(1, "rgba(" + r + "," + g + "," + b + ",0)");
+          gctx.fillStyle = gr;
+          gctx.beginPath(); gctx.arc(lb[0], lb[1], lb[2], 0, TWO_PI); gctx.fill();
+        }
+        set.push(c);
+      }
+      smokeSprites.push(set);
+    }
+  }
+  buildSmokeSprites();
+
+  /* ---------- Audio (SFX + syčení páry + DTMF) ---------- */
+  function initAudio() {
+    if (!sound) return;
+    try {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        var bufSize = Math.floor(audioCtx.sampleRate * 0.28);
+        noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        var data = noiseBuf.getChannelData(0);
+        for (var i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * 0.36;
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+    } catch (e) {}
+  }
+  function playBeep(freq, dur, vol, type, fEnd) {
+    if (!sound || !audioCtx) return;
+    try {
+      var now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type || "sine"; osc.frequency.setValueAtTime(freq, now);
+      if (fEnd) osc.frequency.exponentialRampToValueAtTime(fEnd, now + dur);
+      gain.gain.setValueAtTime(vol || 0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + dur);
+    } catch (e) {}
+  }
+  function playSizzle() {
+    if (!sound || !audioCtx || !noiseBuf) return;
+    try {
+      var src = audioCtx.createBufferSource(); src.buffer = noiseBuf;
+      var filter = audioCtx.createBiquadFilter(); filter.type = "bandpass"; filter.frequency.value = 3200; filter.Q.value = 0.85;
+      var gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.11, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.26);
+      src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+      src.start(); src.stop(audioCtx.currentTime + 0.27);
+    } catch (e) {}
+  }
+  var DTMF = [[852,1209],[697,1336],[770,1209],[697,1209],[697,1336],[697,1477],[770,1209],[770,1336],[770,1477]];
+  function playDTMF(i) {
+    if (!sound || !audioCtx) return;
+    try {
+      var pair = DTMF[i % DTMF.length], now = audioCtx.currentTime, g = audioCtx.createGain();
+      var o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
+      o1.frequency.setValueAtTime(pair[0], now); o2.frequency.setValueAtTime(pair[1], now);
+      g.gain.setValueAtTime(0.05, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+      o1.connect(g); o2.connect(g); g.connect(audioCtx.destination);
+      o1.start(now); o2.start(now); o1.stop(now + 0.09); o2.stop(now + 0.09);
+    } catch (e) {}
+  }
+
+  /* ---------- Hlasový engine (SpeechSynthesis cs-CZ) ---------- */
+  var Voice = (function () {
+    var csVoice = null, speaking = false, textNow = "", speakerNow = "teacher";
+    var sess = 0, safetyTimer = null, chunkTimer = null, watchTimer = null, pauseT = 0, lectureIdx = 0;
+    function pick() {
+      if (!window.speechSynthesis) return null;
+      var list = window.speechSynthesis.getVoices() || [];
+      var cs = list.filter(function (v) { return /^cs|czech/i.test((v.lang || "") + " " + (v.name || "")); });
+      if (!cs.length) return null;
+      csVoice = cs.find(function (v) { return /natural|online|zuzana|jana|iveta|vlasta|google|female/i.test(v.name || ""); }) || cs[0];
+      return csVoice;
+    }
+    if (window.speechSynthesis) { pick(); window.speechSynthesis.onvoiceschanged = pick; }
+    function clearTimers() {
+      if (safetyTimer) { clearTimeout(safetyTimer); safetyTimer = null; }
+      if (chunkTimer) { clearTimeout(chunkTimer); chunkTimer = null; }
+      if (watchTimer) { clearTimeout(watchTimer); watchTimer = null; }
+    }
+    function splitSentences(txt) {
+      var clean = String(txt || "").trim();
+      if (!clean) return [];
+      var parts = clean.split(/(?<=[.!?…])\s+/).map(function (s) { return s.trim(); }).filter(Boolean);
+      return parts.length ? parts : [clean];
+    }
+    function stop() {
+      sess++; speaking = false; textNow = ""; clearTimers(); window.__g3utt = null;
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    }
+    function say(txt, opts) {
+      opts = opts || {};
+      var who = opts.who || "teacher", onDone = opts.onDone || null;
+      var my = ++sess; clearTimers();
+      textNow = txt; speakerNow = who; speaking = true;
+      var finished = false;
+      function done() {
+        if (finished || my !== sess) return;
+        finished = true; speaking = false; window.__g3utt = null; clearTimers();
+        if (onDone) onDone();
+      }
+      var chunks = splitSentences(txt);
+      if (!chunks.length || !voiceOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+        safetyTimer = setTimeout(done, Math.max(1100, String(txt || "").length * 46));
+        return;
+      }
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      safetyTimer = setTimeout(done, Math.max(8000, String(txt).length * 220 + 4500));
+      var idx = 0;
+      function speakNext() {
+        if (finished || my !== sess) return;
+        if (!voiceOn) { done(); return; }
+        if (idx >= chunks.length) { done(); return; }
+        var sentence = chunks[idx], advanced = false;
+        function advance() {
+          if (advanced || finished || my !== sess) return;
+          advanced = true;
+          if (watchTimer) { clearTimeout(watchTimer); watchTimer = null; }
+          idx++;
+          if (idx < chunks.length) chunkTimer = setTimeout(speakNext, 130);
+          else done();
+        }
+        try {
+          var u = new SpeechSynthesisUtterance(sentence);
+          var v = csVoice || pick();
+          if (v) u.voice = v;
+          u.lang = "cs-CZ";
+          u.rate = opts.rate || (who === "player" ? 1.28 : 1.18);
+          u.pitch = who === "player" ? 1.2 : 1.08;
+          window.__g3utt = u;
+          u.onend = advance; u.onerror = advance;
+          var hasCs = !!(u.voice && /^cs/i.test(u.voice.lang || ""));
+          watchTimer = setTimeout(advance, hasCs ? sentence.length * 220 + 4000 : Math.max(900, sentence.length * 60 / u.rate));
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+          window.speechSynthesis.speak(u);
+        } catch (e) { advance(); }
+      }
+      chunkTimer = setTimeout(speakNext, 60);
+    }
+    function tickLecture(dt) {
+      if (st !== "play" || teacher.phase !== "back" || speaking) return;
+      pauseT -= dt;
+      if (pauseT <= 0) {
+        var line = LINES[lectureIdx % LINES.length]; lectureIdx++;
+        say(line, { who: "teacher", onDone: function () { pauseT = 1.1; } });
+      }
+    }
+    return {
+      say: say, stop: stop, tickLecture: tickLecture, pick: pick,
+      get speaking() { return speaking; },
+      get text() { return textNow; },
+      get speaker() { return speakerNow; },
+      resetPause: function () { pauseT = 0.25; }
+    };
+  })();
+  window.addEventListener("pagehide", function () { Voice.stop(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) Voice.stop(); });
+
+  /* ---------- UI ---------- */
+  function setRow(r) {
+    if (st !== "idle") return;
+    row = r;
+    var tabs = $("rowTabs").children, cards = $("rowCards").children, i;
+    for (i = 0; i < tabs.length; i++) tabs[i].className = i === r ? "on" : "";
+    for (i = 0; i < cards.length; i++) cards[i].className = "rc" + (i === r ? " on" : "");
+    $("rowInfo").textContent = ROWS[r].name + " (" + ROWS[r].m.toFixed(1) + "× body)";
+    $("hearInfo").textContent = (r === 2 ? "🔇 " : "👂 ") + (r === 2 ? "Neslyší tě" : "slyší za " + ROWS[r].hear.toFixed(1) + " s");
+  }
+  function setFlavor(f) {
+    if (st !== "idle") return;
+    flavor = f;
+    var cards = $("flavorCards").children;
+    for (var i = 0; i < cards.length; i++) cards[i].className = "fl" + (i === f ? " on" : "");
+  }
+  (function buildCards() {
+    var html = "";
+    ROWS.forEach(function (r, i) {
+      html += '<div class="rc" data-r="' + i + '"><b>' + r.name.toUpperCase() + '</b><em>' + r.m.toFixed(1) + '× body</em>' + r.txt + '</div>';
+    });
+    $("rowCards").innerHTML = html;
+    Array.prototype.forEach.call($("rowCards").children, function (el) {
+      el.addEventListener("click", function () { setRow(+el.getAttribute("data-r")); });
+    });
+    Array.prototype.forEach.call($("rowTabs").children, function (el) {
+      el.addEventListener("click", function () { setRow(+el.getAttribute("data-r")); });
+    });
+    var fhtml = "";
+    FLAVORS.forEach(function (f, i) {
+      fhtml += '<div class="fl" data-f="' + i + '"><span>' + f.icon + '</span>' + f.name + '<em>×' + f.mult.toFixed(1) + '</em></div>';
+    });
+    $("flavorCards").innerHTML = fhtml;
+    Array.prototype.forEach.call($("flavorCards").children, function (el) {
+      el.addEventListener("click", function () { setFlavor(+el.getAttribute("data-f")); });
+    });
+    setFlavor(0);
+  })();
+
+  function show(id, on) { $(id).classList[on ? "add" : "remove"]("show"); }
+  function toast(msg) {
+    var el = $("toast"); el.textContent = msg; el.classList.add("show");
+    clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove("show"); }, 2200);
+  }
+  function achToast(name) {
+    var el = $("achToast"); el.textContent = "🏆 " + name; el.classList.add("show");
+    clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove("show"); }, 2500);
+  }
+  function unlockAch(id) {
+    var a = ACHIEVEMENTS.find(function (x) { return x.id === id; });
+    if (a && !a.done) {
+      a.done = true; achToast("Odznak: " + a.name);
+      playBeep(880, 0.15, 0.12, "sine");
+      setTimeout(function () { playBeep(1320, 0.15, 0.12, "sine"); }, 140);
+      try { localStorage.setItem("vaper_ach", JSON.stringify(ACHIEVEMENTS.map(function (x) { return x.done ? 1 : 0; }))); } catch (e) {}
+    }
+  }
+  $("snd").addEventListener("click", function () {
+    sound = !sound; $("snd").textContent = sound ? "🔊" : "🔇"; if (sound) initAudio();
+  });
+  $("voiceBtn").addEventListener("click", function () {
+    voiceOn = !voiceOn; $("voiceBtn").textContent = voiceOn ? "🗣️" : "🤐";
+    $("voiceBtn").classList.toggle("on", voiceOn);
+    if (!voiceOn) Voice.stop(); else Voice.pick();
+  });
+
+  /* ---------- Geometrie vapu ---------- */
+  function getVapeTransform() {
+    var lift = puffBlend * 24;
+    var tilt = -0.62 + puffBlend * 0.46;
+    var vx = 304 - puffBlend * 18;
+    var vy = 410 - lift;
+    return { vx: vx, vy: vy, tilt: tilt };
+  }
+  function getVapeMouthTip() {
+    var tr = getVapeTransform();
+    return { x: tr.vx + 39 * Math.sin(tr.tilt), y: tr.vy - 39 * Math.cos(tr.tilt) };
+  }
+
+  /* ---------- Tok hry ---------- */
+  function nextBack() { return (2.3 + Math.random() * 2.5) * Math.max(0.55, 1 - score / 950); }
+  function startGame() {
+    initAudio(); Voice.pick();
+    score = 0; bubble = 0; hold = false; lastHold = false; holdT = 0; popAcc = 0; sizzleT = 0;
+    puffBlend = 0; coilHeat = 0; prevPuffBlend = 0; liquidSlosh = 0; liquidSloshVel = 0;
+    exhaleT = 0; noteProgress = 1.65; teacherTurnAnim = 0;
+    pops = []; particles = []; combo = 1; comboT = 0; gameTime = 0;
+    teacher.phase = "back"; teacher.t = 3.4; st = "play";
+    $("comboPill").classList.remove("show"); $("sc").textContent = "0"; $("bar").style.width = "0%";
+    $("status").textContent = "✍️ Učí přírodopis…"; $("status").className = "pill status";
+    show("ovStart", false); show("ovOver", false); show("ovQuiz", false);
+    $("skipBtn").classList.remove("show"); $("hold").disabled = false;
+    Voice.stop(); Voice.resetPause();
+  }
+  function emitSmokeBurst(x, y, count, speedMul, sizeMul, dirAngle) {
+    var baseAng = dirAngle !== undefined ? dirAngle : -Math.PI / 2;
+    for (var i = 0; i < count && particles.length < 110; i++) {
+      var angle = baseAng + (Math.random() - 0.5) * 0.95;
+      var spd = (26 + Math.random() * 48) * speedMul;
+      var maxLife = 1.4 + Math.random() * 1.25;
+      particles.push({
+        x: x + (Math.random() - 0.5) * 5, y: y + (Math.random() - 0.5) * 3,
+        vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd - 6,
+        r: (4.2 + Math.random() * 5.2) * sizeMul,
+        vr: (14 + Math.random() * 18) * sizeMul,
+        rot: Math.random() * TWO_PI, vrot: (Math.random() - 0.5) * 1.1,
+        phase: Math.random() * TWO_PI, life: maxLife, maxLife: maxLife,
+        alphaBase: 0.38 + Math.random() * 0.28, fi: flavor, vi: Math.random() < 0.5 ? 0 : 1
+      });
+    }
+  }
+
+  function caught(why) {
+    if (st !== "play") return;
+    st = "escort";
+    escort.phase = 1; escort.t = 0; escort.kidSaid = false; escort.doorOpen = 0; escort.why = why;
+    hold = false; lastHold = false; holdT = 0; shake = 1;
+    $("hold").classList.remove("down"); $("hold").disabled = true;
+    $("comboPill").classList.remove("show");
+    $("status").textContent = "🚨 " + why; $("status").className = "pill status danger";
+    $("skipBtn").classList.add("show");
+    var tip = getVapeMouthTip();
+    emitSmokeBurst(tip.x, tip.y, 14, 0.95, 1.35);
+    playBeep(420, 0.28, 0.1, "sawtooth", 190);
+    Voice.say("Okamžitě ten vaporizér odevzdej! Jdeme do ředitelny!", { who: "teacher" });
+  }
+
+  function openQuiz() {
+    st = "quiz"; $("skipBtn").classList.remove("show");
+    quiz.list = QUIZ.map(function (_, i) { return i; }).sort(function () { return Math.random() - 0.5; }).slice(0, 3);
+    quiz.i = 0; quiz.lock = false; renderQ(); show("ovQuiz", true);
+  }
+  function renderQ() {
+    var Q = QUIZ[quiz.list[quiz.i]];
+    var order = [0, 1, 2].sort(function () { return Math.random() - 0.5; });
+    $("qn").textContent = "Otázka " + (quiz.i + 1) + " / 3";
+    $("qt").textContent = "„" + Q.q + "“";
+    $("verdict").textContent = ""; $("verdict").style.color = "";
+    var box = $("opts"); box.innerHTML = "";
+    order.forEach(function (oi, pos) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt";
+      b.innerHTML = "<i>" + "ABC".charAt(pos) + "</i><span></span>";
+      b.lastChild.textContent = Q.o[oi];
+      b.addEventListener("click", function () { answer(b, oi === Q.c); });
+      box.appendChild(b);
+    });
+  }
+  function answer(btn, ok) {
+    if (quiz.lock) return;
+    quiz.lock = true; btn.classList.add(ok ? "ok" : "bad");
+    var v = $("verdict");
+    if (ok) { v.style.color = "#34d399"; v.textContent = "✅ Pan ředitel souhlasně pokyvuje…"; playBeep(720, 0.16, 0.09, "sine"); }
+    else { v.style.color = "#fb7185"; v.textContent = "❌ Výmluva praskla! Důtka a telefonát!"; playBeep(220, 0.35, 0.14, "sawtooth"); }
+    setTimeout(function () {
+      if (st !== "quiz") return;
+      if (!ok) { startStampScene(); return; }
+      quiz.i++; quiz.lock = false;
+      if (quiz.i >= 3) escape(); else renderQ();
+    }, 1150);
+  }
+  function startStampScene() {
+    show("ovQuiz", false); st = "stamp"; stampT = 0; lastDtmf = -1; stampHit = false;
+    $("skipBtn").classList.add("show");
+    Voice.say("Tak to ne! Zápis do třídní knihy a volám rodičům!", { who: "teacher" });
+  }
+  function escape() {
+    show("ovQuiz", false); score += 50; flash = 1; bubble = 0; particles = [];
+    teacher.phase = "back"; teacher.t = 3.6; st = "play"; $("hold").disabled = false;
+    $("status").textContent = "😎 Vymluvil ses! +50"; $("status").className = "pill status";
+    playBeep(660, 0.14, 0.09); setTimeout(function () { playBeep(880, 0.14, 0.09); }, 140);
+    Voice.say("Tak dobře… běžte si sednout zpátky!", { who: "teacher", onDone: function () { Voice.resetPause(); } });
+  }
+  function gameOver() {
+    st = "over"; show("ovQuiz", false); $("skipBtn").classList.remove("show");
+    if (score > best) { best = Math.floor(score); try { localStorage.setItem("vaper_best", String(best)); } catch (e) {} }
+    var call = CALLS[Math.floor(Math.random() * CALLS.length)];
+    $("callTxt").textContent = "„" + call + "“";
+    $("fs").textContent = Math.floor(score); $("fb").textContent = best;
+    show("ovOver", true); $("hold").disabled = true;
+    Voice.say(call, { who: "teacher" });
+  }
+  $("skipBtn").addEventListener("click", function () {
+    Voice.stop();
+    if (st === "escort") openQuiz();
+    else if (st === "stamp") gameOver();
+  });
+  $("goBtn").addEventListener("click", startGame);
+  $("againBtn").addEventListener("click", function () {
+    st = "idle"; show("ovOver", false); show("ovStart", true);
+    setRow(row); setFlavor(flavor);
+    $("comboPill").classList.remove("show");
+    $("status").textContent = "✍️ Učí přírodopis…"; $("status").className = "pill status";
+    $("sc").textContent = "0"; $("bar").style.width = "0%"; Voice.stop();
+  });
+
+  /* ---------- Sdílení ---------- */
+  var IG_HANDLE = "@fanpage_na_kluky.z_9b";
+  var IG_URL = "https://www.instagram.com/fanpage_na_kluky.z_9b/";
+  function buildShareText(sc) {
+    return "💨 Dal jsem " + Math.floor(sc) + " bodů v Tajném Vaperu! 🏫 Utečeš Jankové ty? #habrmanova #9trida\n" + IG_HANDLE + "\n" + IG_URL;
+  }
+  function copyFallback(full) {
+    function legacy() {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = full; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand("copy"); document.body.removeChild(ta);
+        if (ok) { toast("📋 Zkopírováno! Vlož na IG story 😉"); return; }
+      } catch (e) {}
+      window.prompt("Zkopíruj si text:", full);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(full).then(function () { toast("📋 Zkopírováno! Vlož na IG story 😉"); }).catch(legacy);
+    } else legacy();
+  }
+  $("shareBtn").addEventListener("click", function () {
+    var sc = Math.floor(score), full = buildShareText(sc);
+    if (navigator.share) {
+      navigator.share({ title: "Tajný Vaper — Habrmanka 9.B", text: "💨 Dal jsem " + sc + " bodů v Tajném Vaperu! #habrmanova #9trida", url: IG_URL })
+        .catch(function (e) { if (e && e.name === "AbortError") return; copyFallback(full); });
+    } else copyFallback(full);
+  });
+  $("copyBtn").addEventListener("click", function () { copyFallback(buildShareText(Math.floor(score))); });
+
+  /* ---------- Ovládání ---------- */
+  function press(on) {
+    if (st !== "play") { hold = false; return; }
+    if (on && !hold) { initAudio(); playSizzle(); sizzleT = 0.22; }
+    hold = on; $("hold").classList[on ? "add" : "remove"]("down");
+  }
+  var hb = $("hold");
+  hb.addEventListener("pointerdown", function (e) { try { hb.setPointerCapture(e.pointerId); } catch (x) {} press(true); e.preventDefault(); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { hb.addEventListener(n, function () { press(false); }); });
+  hb.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  cv.addEventListener("pointerdown", function (e) { if (st !== "play") return; try { cv.setPointerCapture(e.pointerId); } catch (x) {} press(true); e.preventDefault(); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { cv.addEventListener(n, function () { press(false); }); });
+  window.addEventListener("keydown", function (e) { if (e.code === "Space") { e.preventDefault(); if (!e.repeat) press(true); } });
+  window.addEventListener("keyup", function (e) { if (e.code === "Space") press(false); });
+  window.addEventListener("blur", function () { press(false); });
+
+  /* ---------- Update ---------- */
+  function update(dt) {
+    t += dt; chalkT += dt;
+    if (sizzleT > 0) sizzleT -= dt;
+    if (chalkT > 5.5) { chalkT = 0; chalkIdx = (chalkIdx + 1) % CHALK_LINES.length; }
+    if (shake > 0) shake = Math.max(0, shake - dt * 2.8);
+    if (flash > 0) flash = Math.max(0, flash - dt * 1.5);
+
+    var targetPuff = (hold && st === "play") ? 1 : 0;
+    prevPuffBlend = puffBlend;
+    puffBlend += (targetPuff - puffBlend) * Math.min(1, dt * (targetPuff ? 12 : 9.5));
+
+    /* Náhřev spirálky a dynamické přelévání liquidu v podu */
+    coilHeat += ((targetPuff ? 1 : 0) - coilHeat) * Math.min(1, dt * (targetPuff ? 7.5 : 4.2));
+    var accel = (puffBlend - prevPuffBlend) / Math.max(0.008, dt);
+    liquidSloshVel += (-liquidSlosh * 38 - liquidSloshVel * 4.5 + accel * 0.45) * dt;
+    liquidSlosh = Math.max(-3.6, Math.min(3.6, liquidSlosh + liquidSloshVel * dt));
+
+    /* Plynulé otočení učitelky Jankové */
+    var targetTurn = (teacher.phase === "turn") ? 1 : 0;
+    teacherTurnAnim += (targetTurn - teacherTurnAnim) * Math.min(1, dt * 11);
+
+    if (st === "play" && !hold) {
+      var targetWs = teacher.phase === "turn" ? 1.55 : 0.85;
+      writeSpeed += (targetWs - writeSpeed) * Math.min(1, dt * 6);
+      noteProgress += dt * 0.44 * writeSpeed;
+      if (noteProgress > NOTE_LINES.length + 0.85) noteProgress = 0.85;
+    } else if (st === "idle") {
+      noteProgress += dt * 0.32;
+      if (noteProgress > NOTE_LINES.length + 0.85) noteProgress = 0.85;
+    }
+
+    for (var i = pops.length - 1; i >= 0; i--) { pops[i].a += dt; if (pops[i].a > 1) pops.splice(i, 1); }
+
+    var drag = Math.exp(-dt * 1.9);
+    for (var p = particles.length - 1; p >= 0; p--) {
+      var pt = particles[p]; pt.life -= dt;
+      if (pt.life <= 0) { particles.splice(p, 1); continue; }
+      pt.vx *= drag;
+      pt.vx += Math.sin(pt.y * 0.044 + pt.phase + t * 1.9) * 28 * dt;
+      pt.vy *= Math.exp(-dt * 0.72);
+      pt.vy -= 14 * dt;
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+      pt.r += pt.vr * dt * (0.45 + 0.55 * (pt.life / pt.maxLife));
+      pt.rot += pt.vrot * dt;
+    }
+
+    /* Zbytkový výdech bokem pod lavicí po puštění tlačítka */
+    if (exhaleT > 0) {
+      exhaleT -= dt;
+      if (Math.random() < 0.85) {
+        var tr = getVapeTransform();
+        emitSmokeBurst(tr.vx - 26, tr.vy - 24, 1, 0.78, 1.38, -2.08);
+      }
+    }
+
+    for (var hbIdx = 0; hbIdx < hazeBands.length; hbIdx++) {
+      var band = hazeBands[hbIdx];
+      band.x += band.spd * dt;
+      if (band.x > DW + 80) band.x = -band.w - 40;
+      if (band.x < -band.w - 60) band.x = DW + 60;
+    }
+
+    if (st === "escort") {
+      bubble = Math.max(0, bubble - dt * 0.45); escort.t += dt;
+      if (escort.phase === 1) {
+        if (escort.t > 1.25 && !escort.kidSaid && !Voice.speaking) {
+          escort.kidSaid = true; Voice.say("Ne, prosím, jen ne do ředitelny!", { who: "player" });
+        }
+        if (escort.t >= 2.75 && escort.kidSaid && !Voice.speaking) {
+          escort.phase = 2; escort.t = 0; Voice.say("Tohle už panu řediteli vysvětlíš sám!", { who: "teacher" });
+        }
+      } else if (escort.phase === 2) {
+        if (escort.t >= 2.85 && !Voice.speaking) {
+          escort.phase = 3; escort.t = 0; Voice.say("Pojď dovnitř!", { who: "teacher" });
+        }
+      } else if (escort.phase === 3) {
+        escort.doorOpen = Math.min(1, escort.t / 0.85);
+        if (escort.t >= 1.25 && !Voice.speaking) openQuiz();
+      }
+      return;
+    }
+
+    if (st === "stamp") {
+      stampT += dt;
+      var di = Math.floor(stampT / 0.09);
+      if (di < 9 && di > lastDtmf) { lastDtmf = di; playDTMF(di); }
+      if (stampT >= 1.25 && !stampHit) {
+        stampHit = true; shake = 1.25;
+        playBeep(120, 0.22, 0.2, "triangle", 38);
+      }
+      if (stampT >= 2.25 && !Voice.speaking) gameOver();
+      return;
+    }
+
+    if (st !== "play") { bubble = Math.max(0, bubble - dt * 2.0); return; }
+    gameTime += dt;
+
+    teacher.t -= dt;
+    if (teacher.phase === "back" && teacher.t <= 0) {
+      teacher.phase = "turn"; teacher.t = 1.35;
+      $("status").textContent = "👀 Otáčí se!"; $("status").className = "pill status danger";
+      playBeep(460, 0.12, 0.07, "triangle");
+      if (!Voice.speaking && Math.random() < 0.65) {
+        Voice.say(TURN_LINES[Math.floor(Math.random() * TURN_LINES.length)], { who: "teacher" });
+      }
+    } else if (teacher.phase === "turn" && teacher.t <= 0) {
+      teacher.phase = "back"; teacher.t = nextBack();
+      $("status").textContent = "✍️ Učí přírodopis…"; $("status").className = "pill status";
+      Voice.resetPause();
+    }
+    Voice.tickLecture(dt);
+
+    var R = ROWS[row], F = FLAVORS[flavor];
+    if (hold) {
+      holdT += dt; bubble = Math.min(1, bubble + dt * 0.46);
+      var g = dt * 40 * R.m * combo * F.mult;
+      score += g; popAcc += g;
+      if (sizzleT <= 0) { playSizzle(); sizzleT = 0.22; }
+      while (popAcc >= 10) {
+        popAcc -= 10;
+        if (pops.length < 24) pops.push({ x: 242 + Math.random() * 64, y: 342 + Math.random() * 18, a: 0, v: Math.round(10 * combo) });
+      }
+      /* Přesný výstup páry z náustku podle stupně nažhavení spirálky */
+      var tip = getVapeMouthTip();
+      if (Math.random() < 0.5 + coilHeat * 0.48) {
+        emitSmokeBurst(tip.x, tip.y, coilHeat > 0.45 ? 2 : 1, 0.65 + coilHeat * 0.45, 0.72 + coilHeat * 0.42, -1.68);
+      }
+      comboT += dt;
+      if (comboT > 1.6) { comboT = 0; combo = Math.min(5, combo + 0.5); if (combo >= 5) unlockAch("combo_5"); }
+      $("comboPill").textContent = "🔥 ×" + combo.toFixed(1); $("comboPill").classList.add("show");
+    } else {
+      if (lastHold && holdT > 0.22) exhaleT = 0.56;
+      holdT = 0; bubble = Math.max(0, bubble - dt * 1.65);
+      comboT = Math.max(0, comboT - dt * 0.35);
+      if (comboT === 0 && combo > 1) combo = Math.max(1, combo - dt * 0.45);
+      if (combo <= 1.02) $("comboPill").classList.remove("show");
+      else $("comboPill").textContent = "🔥 ×" + combo.toFixed(1);
+    }
+    lastHold = hold;
+
+    if (score >= 1) unlockAch("first_hit");
+    if (score >= 500) unlockAch("score_500");
+    if (score >= 1000) unlockAch("score_1000");
+    if (row === 2 && gameTime >= 60) unlockAch("ninja");
+
+    if (bubble >= 1) {
+      bubble = 0; holdT = 0; hold = false; lastHold = false;
+      $("hold").classList.remove("down"); shake = 1;
+      var tip2 = getVapeMouthTip();
+      emitSmokeBurst(tip2.x, tip2.y, 16, 1.15, 1.5);
+      if (teacher.phase === "turn") { caught("Pára vyšla před Jankovou!"); return; }
+      if (R.hear !== Infinity) { teacher.phase = "turn"; teacher.t = 1.35; caught("Syčení bylo slyšet až k tabuli!"); return; }
+      $("status").textContent = "💨 Velký oblak! Naštěstí tě nevidí"; $("status").className = "pill status warn";
+    }
+    if (hold && teacher.phase === "back" && holdT >= R.hear) {
+      teacher.phase = "turn"; teacher.t = 1.35;
+      $("status").textContent = "👂 Slyší syčení!"; $("status").className = "pill status warn";
+    }
+    if (teacher.phase === "turn" && (1.35 - teacher.t) > 0.22 && bubble > 0.08) {
+      caught("Janková tě načapala s vaporizérem!"); return;
+    }
+    $("sc").textContent = Math.floor(score);
+    $("bar").style.width = Math.round(bubble * 100) + "%";
+  }
+
+  /* ---------- Pomocné kreslicí funkce ---------- */
+  function rrPath(x, y, w, h, r) {
+    r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath(); ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function rr(x, y, w, h, r, fill, stroke, lw) {
+    rrPath(x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2; ctx.stroke(); }
+  }
+  function poly(pts, fill, stroke, lw) {
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1.5; ctx.stroke(); }
+  }
+  function wrapLines(txt, maxW, font) {
+    ctx.font = font; var words = String(txt).split(" "), out = [], cur = "";
+    words.forEach(function (w) {
+      var tst = cur ? cur + " " + w : w;
+      if (ctx.measureText(tst).width > maxW && cur) { out.push(cur); cur = w; } else cur = tst;
+    });
+    if (cur) out.push(cur); return out;
+  }
+  function drawSpeechBubble(txt, cx, by, maxW, color) {
+    var font = "700 10px system-ui,sans-serif";
+    var lines = wrapLines(txt, maxW - 14, font).slice(0, 3);
+    var lh = 12.8;
+    var w = Math.min(maxW, Math.max(82, Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; })) + 18));
+    var h = lines.length * lh + 10;
+    var x = Math.max(8, Math.min(DW - 8 - w, cx - w / 2));
+    var y = Math.max(6, by - h);
+    rr(x, y, w, h, 9, "rgba(255,255,255,0.97)", color || "#f43f5e", 1.8);
+    ctx.fillStyle = "rgba(255,255,255,0.97)";
+    ctx.beginPath();
+    ctx.moveTo(Math.max(x + 12, Math.min(x + w - 12, cx - 5)), y + h - 1);
+    ctx.lineTo(Math.max(x + 14, Math.min(x + w - 14, cx)), y + h + 6);
+    ctx.lineTo(Math.max(x + 18, Math.min(x + w - 10, cx + 5)), y + h - 1);
+    ctx.fill();
+    ctx.fillStyle = "#0f172a"; ctx.font = font; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    lines.forEach(function (l, i) { ctx.fillText(l, x + w / 2, y + 6 + lh * (i + 0.5)); });
+  }
+
+  /* Anatomický prst se zaobleným nehtem, klouby a stínováním */
+  function drawFinger(x, y, w, len, r, angle, nailRight, skinTop, skinBot, outline) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle || 0);
+    var fg = ctx.createLinearGradient(0, -w / 2, 0, w / 2);
+    fg.addColorStop(0, skinTop || "#fde2c8"); fg.addColorStop(0.65, "#f2be96"); fg.addColorStop(1, skinBot || "#d5966c");
+    rr(0, -w / 2, len, w, r || (w * 0.48), fg, outline || "#b5764f", 0.85);
+    ctx.strokeStyle = "rgba(154,90,56,0.42)"; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(len * 0.42, -w * 0.34); ctx.lineTo(len * 0.42, w * 0.34);
+    ctx.moveTo(len * 0.7, -w * 0.28); ctx.lineTo(len * 0.7, w * 0.28); ctx.stroke();
+    var nw = Math.max(3.2, w * 0.58), nh = Math.min(len * 0.26, w * 0.72);
+    var nx = nailRight ? len - nh - 1.3 : 1.3;
+    rr(nx, -nw / 2, nh, nw, nw * 0.42, "rgba(255,244,238,0.88)", "rgba(180,115,90,0.5)", 0.55);
+    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    ctx.beginPath(); ctx.arc(nx + (nailRight ? nh * 0.35 : nh * 0.65), -nw * 0.14, 0.9, 0, TWO_PI); ctx.fill();
+    ctx.restore();
+  }
+
+  /* Okno s panoramatem Hradce Králové (Bílá věž + Katedrála sv. Ducha) */
+  function drawHradecWindow(x, y, w, h, evening) {
+    ctx.save(); rrPath(x, y, w, h, 3); ctx.clip();
+    var sky = ctx.createLinearGradient(0, y, 0, y + h);
+    if (evening) {
+      sky.addColorStop(0, "#0f172a"); sky.addColorStop(0.55, "#312e81"); sky.addColorStop(0.84, "#9d174d"); sky.addColorStop(1, "#f97316");
+    } else {
+      sky.addColorStop(0, "#0284c7"); sky.addColorStop(0.65, "#7dd3fc"); sky.addColorStop(1, "#e0f2fe");
+    }
+    ctx.fillStyle = sky; ctx.fillRect(x, y, w, h);
+    if (evening) {
+      ctx.fillStyle = "#fef9c3";
+      ctx.beginPath(); ctx.arc(x + w * 0.76, y + h * 0.24, 5.5, 0, TWO_PI); ctx.fill();
+      ctx.fillStyle = "#1e1b4b";
+      ctx.beginPath(); ctx.arc(x + w * 0.79, y + h * 0.22, 4.8, 0, TWO_PI); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      [[0.18, 0.16], [0.42, 0.12], [0.58, 0.26], [0.28, 0.32]].forEach(function (s) {
+        ctx.fillRect(x + w * s[0], y + h * s[1], 1.2, 1.2);
+      });
+    } else {
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.beginPath(); ctx.ellipse(x + w * 0.3, y + h * 0.25, 11, 4.5, 0, 0, TWO_PI);
+      ctx.ellipse(x + w * 0.72, y + h * 0.32, 9, 3.8, 0, 0, TWO_PI); ctx.fill();
+    }
+    /* Silueta města + Bílá věž + Katedrála */
+    ctx.fillStyle = evening ? "#111827" : "#334155";
+    ctx.fillRect(x, y + h * 0.76, w, h * 0.24);
+    ctx.fillRect(x + w * 0.08, y + h * 0.64, w * 0.16, h * 0.2);
+    ctx.fillRect(x + w * 0.68, y + h * 0.62, w * 0.24, h * 0.22);
+    /* Bílá věž */
+    ctx.fillStyle = evening ? "#cbd5e1" : "#f8fafc";
+    ctx.fillRect(x + w * 0.44, y + h * 0.3, w * 0.12, h * 0.48);
+    ctx.fillStyle = evening ? "#0f172a" : "#065f46";
+    poly([[x + w * 0.42, y + h * 0.3], [x + w * 0.5, y + h * 0.17], [x + w * 0.58, y + h * 0.3]], evening ? "#1e293b" : "#047857");
+    /* Katedrála sv. Ducha */
+    ctx.fillStyle = evening ? "#450a0a" : "#7c2d12";
+    ctx.fillRect(x + w * 0.25, y + h * 0.56, w * 0.16, h * 0.22);
+    poly([[x + w * 0.24, y + h * 0.56], [x + w * 0.28, y + h * 0.42], [x + w * 0.31, y + h * 0.56]], "#047857");
+    poly([[x + w * 0.35, y + h * 0.56], [x + w * 0.38, y + h * 0.42], [x + w * 0.42, y + h * 0.56]], "#047857");
+    if (evening) {
+      ctx.fillStyle = "#fde047";
+      ctx.fillRect(x + w * 0.12, y + h * 0.72, 2.5, 2.5); ctx.fillRect(x + w * 0.75, y + h * 0.69, 2.5, 2.5);
+      ctx.fillRect(x + w * 0.84, y + h * 0.74, 2.5, 2.5); ctx.fillRect(x + w * 0.48, y + h * 0.42, 2.2, 2.2);
+    }
+    ctx.restore();
+    rr(x, y, w, h, 3, null, evening ? "#d97706" : "#ffffff", 2.2);
+    ctx.strokeStyle = evening ? "#78350f" : "#cbd5e1"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y + h);
+    ctx.moveTo(x, y + h * 0.52); ctx.lineTo(x + w, y + h * 0.52); ctx.stroke();
+  }
+
+  /* Věrný port Jankové z Hry 1 (drawJankova3D) + detailní záda */
+  function drawJankova(x, y, sc, turned, walking, mouthOpen, opts) {
+    opts = opts || {};
+    var angry = !!opts.angry;
+    var holdVape = !!opts.holdingVape;
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+    if (opts.flipScale !== undefined) ctx.scale(opts.flipScale, 1);
+
+    /* Měkký stín na podlaze */
+    ctx.fillStyle = "rgba(15,23,42,0.28)";
+    ctx.beginPath(); ctx.ellipse(0, 25, 19, 4.5, 0, 0, TWO_PI); ctx.fill();
+
+    /* Zvukové vlny při mluvení */
+    if (mouthOpen > 0.12) {
+      var waveR = 20 + ((t * 28) % 12);
+      ctx.strokeStyle = turned ? "rgba(251,113,133," + (0.55 * mouthOpen) + ")" : "rgba(56,189,248," + (0.5 * mouthOpen) + ")";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, -18, waveR, -0.68, 0.68); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -18, waveR, Math.PI - 0.68, Math.PI + 0.68); ctx.stroke();
+    }
+
+    /* Nohy a učitelské lodičky */
+    var step = walking ? Math.sin(t * 14) * 4.5 : 0;
+    ctx.fillStyle = "#1e293b";
+    rr(-8.5, 14 + step, 6.2, 10, 2, "#1e293b");
+    rr(2.3, 14 - step, 6.2, 10, 2, "#1e293b");
+    ctx.fillStyle = "#0f172a";
+    rr(-9.5, 22 + step, 7.5, 3.6, 1.8, "#0f172a");
+    rr(2, 22 - step, 7.5, 3.6, 1.8, "#0f172a");
+
+    /* Vrstvený bílý laboratorní plášť */
+    var coatG = ctx.createLinearGradient(-17, -6, 17, 20);
+    coatG.addColorStop(0, "#f8fafc"); coatG.addColorStop(0.65, "#e2e8f0"); coatG.addColorStop(1, "#cbd5e1");
+    poly([[-12.5, -6], [12.5, -6], [18, 19.5], [-18, 19.5]], coatG, "#94a3b8", 1);
+
+    if (!turned) {
+      /* ZADNÍ POHLED: pásek pláště, zadní šev, rozparek */
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(0, 19); ctx.stroke();
+      rr(-10.5, 5.5, 21, 3.2, 1.4, "#e2e8f0", "#94a3b8", 0.8);
+      ctx.fillStyle = "#64748b";
+      ctx.beginPath(); ctx.arc(-7, 7.1, 1, 0, TWO_PI); ctx.arc(7, 7.1, 1, 0, TWO_PI); ctx.fill();
+      ctx.fillStyle = "#94a3b8"; ctx.fillRect(-0.8, 14, 1.6, 5.5);
+
+      /* Levá ruka u těla */
+      ctx.save(); ctx.translate(-13.8, -2); ctx.rotate(0.14);
+      rr(-3, 0, 5.8, 13.5, 2.8, "#e2e8f0", "#94a3b8", 0.8);
+      ctx.fillStyle = "#fed7aa"; ctx.beginPath(); ctx.arc(0, 14.2, 3, 0, TWO_PI); ctx.fill();
+      ctx.restore();
+
+      /* Pravá ruka píše křídou po tabuli */
+      ctx.save(); ctx.translate(13.2, -2);
+      var writeWave = Math.sin(t * 7.5) * 0.22;
+      ctx.rotate(-2.25 + writeWave);
+      rr(-2.8, 0, 5.6, 15, 2.8, "#f1f5f9", "#94a3b8", 0.8);
+      ctx.fillStyle = "#fed7aa"; ctx.beginPath(); ctx.arc(0, 15.6, 3, 0, TWO_PI); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(-1.1, 16.5, 2.2, 6);
+      ctx.restore();
+
+      /* Krk + uši + rozcuchaný zrzavý sestřih zezadu */
+      ctx.fillStyle = "#fdba74"; ctx.fillRect(-3.2, -10.5, 6.4, 5);
+      ctx.fillStyle = "#fdba74";
+      ctx.beginPath(); ctx.ellipse(-11.4, -17, 2.1, 3, 0, 0, TWO_PI); ctx.ellipse(11.4, -17, 2.1, 3, 0, 0, TWO_PI); ctx.fill();
+      ctx.fillStyle = "#334155";
+      ctx.beginPath(); ctx.arc(-11.5, -13.9, 1.1, 0, TWO_PI); ctx.arc(11.5, -13.9, 1.1, 0, TWO_PI); ctx.fill();
+
+      ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.fillStyle = "#5a2417"; ctx.strokeStyle = "#431407"; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-11.6, -12.5); ctx.lineTo(-13.4, -19.5); ctx.lineTo(-12.8, -24); ctx.lineTo(-14.8, -26.8);
+      ctx.lineTo(-10.4, -27); ctx.lineTo(-11, -30.8); ctx.lineTo(-6.2, -29); ctx.lineTo(-5.6, -32.4);
+      ctx.lineTo(-1.4, -29.8); ctx.lineTo(2.6, -33); ctx.lineTo(5.2, -29.6); ctx.lineTo(9, -31.6);
+      ctx.lineTo(10, -27.6); ctx.lineTo(14.4, -27.8); ctx.lineTo(12.8, -23.6); ctx.lineTo(13.4, -19); ctx.lineTo(11.6, -12.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#93402a"; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-8.2, -27); ctx.lineTo(-9.6, -30.4); ctx.moveTo(-3.4, -28); ctx.lineTo(-4.6, -31.6);
+      ctx.moveTo(0.8, -27.5); ctx.lineTo(2, -32); ctx.moveTo(6.2, -27); ctx.lineTo(8, -30.6);
+      ctx.moveTo(-9, -18); ctx.lineTo(-11.5, -23); ctx.moveTo(9, -18); ctx.lineTo(11.5, -23);
+      ctx.stroke(); ctx.restore();
+    } else {
+      /* PŘEDNÍ POHLED: 1:1 podle drawJankova3D ze Hry 1 */
+      poly([[-5.5, -7], [5.5, -7], [3.2, 9], [-3.2, 9]], "#7f1d1d");
+      /* Klopy pláště + knoflíky */
+      poly([[-7, -6], [-2.5, 7], [-8.5, 4]], "#ffffff", "#94a3b8", 1);
+      poly([[7, -6], [2.5, 7], [8.5, 4]], "#ffffff", "#94a3b8", 1);
+      ctx.fillStyle = "#64748b";
+      ctx.beginPath(); ctx.arc(0, 11.5, 1.3, 0, TWO_PI); ctx.arc(0, 15.5, 1.3, 0, TWO_PI); ctx.fill();
+      /* Náprsní kapsička s červenou a modrou propiskou */
+      ctx.fillStyle = "#f1f5f9"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 0.9;
+      ctx.fillRect(-13.5, 3, 7.5, 7.5); ctx.strokeRect(-13.5, 3, 7.5, 7.5);
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(-12, 0.2, 1.8, 3.5);
+      ctx.fillStyle = "#2563eb"; ctx.fillRect(-9.2, 0.5, 1.8, 3.2);
+      /* Spodní kapsa vpravo */
+      ctx.fillStyle = "#f1f5f9"; ctx.fillRect(6.5, 9, 8, 7.5); ctx.strokeRect(6.5, 9, 8, 7.5);
+      /* Školní ID karta na modré šňůrce */
+      ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-3.5, -6); ctx.lineTo(2, 4.5); ctx.lineTo(4.5, -6); ctx.stroke();
+      rr(-1.5, 4.2, 7.2, 5.2, 1.2, "#ffffff", "#38bdf8", 0.9);
+      ctx.fillStyle = "#0284c7"; ctx.fillRect(0, 5.6, 4.2, 1.2);
+
+      /* Levá paže */
+      ctx.save(); ctx.translate(-14, -2); ctx.rotate(walking ? -step * 0.06 : 0.16);
+      rr(-3, 0, 5.8, 13.5, 2.8, "#f1f5f9", "#94a3b8", 0.7);
+      ctx.fillStyle = "#fed7aa"; ctx.beginPath(); ctx.arc(0, 14.5, 3.2, 0, TWO_PI); ctx.fill();
+      ctx.restore();
+
+      /* Pravá paže (zabavený vape nebo přísné gesto) */
+      ctx.save(); ctx.translate(14, -2);
+      ctx.rotate(holdVape ? -0.95 : (angry ? -0.45 : (walking ? step * 0.06 : -0.14)));
+      rr(-2.8, 0, 5.8, 13.5, 2.8, "#f1f5f9", "#94a3b8", 0.7);
+      ctx.fillStyle = "#fed7aa"; ctx.beginPath(); ctx.arc(0, 14.5, 3.2, 0, TWO_PI); ctx.fill();
+      if (holdVape) {
+        var F = FLAVORS[flavor];
+        rr(-3, 12.5, 6, 11, 2, F.body, "#94a3b8", 0.8);
+        ctx.fillStyle = F.color; ctx.fillRect(-2, 11, 4, 2.4);
+      }
+      ctx.restore();
+
+      /* Krk + zadní vlasy */
+      ctx.fillStyle = "#fdba74"; ctx.fillRect(-3.2, -10.5, 6.4, 5);
+      ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.fillStyle = "#5a2417"; ctx.strokeStyle = "#5a2417"; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-11.6, -12.5); ctx.lineTo(-13.4, -19.5); ctx.lineTo(-12.8, -24); ctx.lineTo(-14.8, -26.8);
+      ctx.lineTo(-10.4, -27); ctx.lineTo(-11, -30.8); ctx.lineTo(-6.2, -29); ctx.lineTo(-5.6, -32.4);
+      ctx.lineTo(-1.4, -29.8); ctx.lineTo(2.6, -33); ctx.lineTo(5.2, -29.6); ctx.lineTo(9, -31.6);
+      ctx.lineTo(10, -27.6); ctx.lineTo(14.4, -27.8); ctx.lineTo(12.8, -23.6); ctx.lineTo(13.4, -19); ctx.lineTo(11.6, -12.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#93402a"; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-8.2, -29); ctx.lineTo(-9.6, -30.6); ctx.moveTo(-3.4, -30); ctx.lineTo(-4.6, -31.8);
+      ctx.moveTo(0.8, -30.6); ctx.lineTo(2, -32.2); ctx.moveTo(6.2, -29.6); ctx.lineTo(8, -30.8);
+      ctx.stroke(); ctx.restore();
+
+      /* Uši + náušnice */
+      ctx.fillStyle = "#fdba74"; ctx.strokeStyle = "#f2a177"; ctx.lineWidth = 0.4;
+      ctx.beginPath(); ctx.ellipse(-11.6, -17, 2.1, 3.1, 0, 0, TWO_PI); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(11.6, -17, 2.1, 3.1, 0, 0, TWO_PI); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#334155";
+      ctx.beginPath(); ctx.arc(-11.7, -13.8, 1.15, 0, TWO_PI); ctx.arc(11.7, -13.8, 1.15, 0, TWO_PI); ctx.fill();
+
+      /* Obličej + lícní růž + nos */
+      var fg = ctx.createRadialGradient(-2, -20, 2, 0, -18, 12);
+      fg.addColorStop(0, "#ffedd5"); fg.addColorStop(1, "#fdba74");
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(0, -18, 11.2, 0, TWO_PI); ctx.fill();
+      ctx.fillStyle = "rgba(244,114,94,0.16)";
+      ctx.beginPath(); ctx.ellipse(-7, -13.2, 2.6, 1.6, 0, 0, TWO_PI); ctx.ellipse(7, -13.2, 2.6, 1.6, 0, 0, TWO_PI); ctx.fill();
+      ctx.strokeStyle = "rgba(180,83,9,0.38)"; ctx.lineWidth = 0.7; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(0.7, -16.2); ctx.lineTo(1.1, -14.7); ctx.lineTo(-0.3, -14.4); ctx.stroke();
+
+      /* Rozcuchaná ofinka do čela */
+      ctx.fillStyle = "#6b2a1c";
+      ctx.beginPath();
+      ctx.moveTo(-11.4, -28.6); ctx.lineTo(-11, -23); ctx.lineTo(-8.5, -26.2); ctx.lineTo(-8, -23.4);
+      ctx.lineTo(-4.8, -25.6); ctx.lineTo(-3.6, -22.9); ctx.lineTo(-0.4, -25.4); ctx.lineTo(1.2, -23.8);
+      ctx.lineTo(4, -26); ctx.lineTo(6.2, -23.2); ctx.lineTo(8.4, -25.8); ctx.lineTo(11, -23.2);
+      ctx.lineTo(11.6, -28.6); ctx.lineTo(0, -31); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#a24a2c"; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(-8.3, -26); ctx.lineTo(-8, -23.8); ctx.moveTo(-0.3, -25.2); ctx.lineTo(1, -24);
+      ctx.moveTo(4.2, -25.8); ctx.lineTo(6, -23.6); ctx.moveTo(-4, -29.6); ctx.lineTo(1.6, -30.2); ctx.stroke();
+
+      /* Kovové brýle s odlesky */
+      rr(-9.2, -21.5, 7.6, 5.8, 1.5, "rgba(224,242,254,0.24)", "#3b4558", 1.05);
+      rr(1.6, -21.5, 7.6, 5.8, 1.5, "rgba(224,242,254,0.24)", "#3b4558", 1.05);
+      ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-1.6, -18.8); ctx.lineTo(1.6, -18.8); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 0.95;
+      ctx.beginPath(); ctx.moveTo(-7.5, -20.5); ctx.lineTo(-5.5, -17); ctx.moveTo(3.3, -20.5); ctx.lineTo(5.3, -17); ctx.stroke();
+
+      /* Oči + obočí */
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath(); ctx.arc(-5.4, -18.5, 1.45, 0, TWO_PI); ctx.arc(5.4, -18.5, 1.45, 0, TWO_PI); ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(-5.9, -19, 0.45, 0, TWO_PI); ctx.arc(4.9, -19, 0.45, 0, TWO_PI); ctx.fill();
+      ctx.strokeStyle = "#431407"; ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      if (angry || mouthOpen > 0.1) {
+        ctx.moveTo(-8.8, -23.5); ctx.lineTo(-2.2, -21.8); ctx.moveTo(8.8, -23.5); ctx.lineTo(2.2, -21.8);
+      } else {
+        ctx.moveTo(-8.5, -22.6); ctx.lineTo(-2.5, -22.6); ctx.moveTo(2.5, -22.6); ctx.lineTo(8.5, -22.6);
+      }
+      ctx.stroke();
+
+      /* Artikulovaná ústa se zuby a jazykem */
+      if (mouthOpen > 0.08) {
+        var jawH = 2.2 + mouthOpen * 4.2;
+        ctx.fillStyle = "#7f1d1d"; ctx.strokeStyle = "#be123c"; ctx.lineWidth = 1.25;
+        ctx.beginPath(); ctx.ellipse(0, -12 + mouthOpen, 4.3, jawH, 0, 0, TWO_PI); ctx.fill(); ctx.stroke();
+        rr(-2.9, -12 + mouthOpen - jawH + 0.6, 5.8, Math.min(2, jawH * 0.55), 0.7, "#ffffff");
+        if (jawH > 3.7) {
+          ctx.fillStyle = "#fb7185";
+          ctx.beginPath(); ctx.ellipse(0, -12 + mouthOpen + jawH * 0.44, 2.2, 1.2, 0, 0, TWO_PI); ctx.fill();
+        }
+      } else {
+        ctx.strokeStyle = "#be123c"; ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        if (angry) ctx.arc(0, -10.5, 4.1, Math.PI * 1.15, Math.PI * 1.85);
+        else ctx.arc(0, -13.5, 4.1, 0.2, Math.PI - 0.2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  /* Žák 9.B pro eskortu chodbou */
+  function drawStudent9B(x, y, sc, walking, scared) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+    ctx.fillStyle = "rgba(15,23,42,0.28)";
+    ctx.beginPath(); ctx.ellipse(0, 26, 13, 3.8, 0, 0, TWO_PI); ctx.fill();
+    var lg = walking ? Math.sin(t * 14 + Math.PI) * 5.2 : 0;
+    rr(-7.5, 11 + lg, 5.8, 12, 2, "#1e293b"); rr(1.7, 11 - lg, 5.8, 12, 2, "#1e293b");
+    rr(-8.4, 21 + lg, 7.2, 4, 1.8, "#f8fafc", "#38bdf8", 0.9);
+    rr(1.2, 21 - lg, 7.2, 4, 1.8, "#f8fafc", "#38bdf8", 0.9);
+    rr(-10.8, -11, 21.6, 24, 6, "#0284c7", "#38bdf8", 1.1);
+    ctx.fillStyle = "#1d4ed8"; ctx.fillRect(-10.8, 8.5, 21.6, 4);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(-3.4, -8, 1.2, 8); ctx.fillRect(2.2, -8, 1.2, 8);
+    ctx.fillStyle = "#fed7aa"; ctx.beginPath(); ctx.arc(0, -20.5, 9.2, 0, TWO_PI); ctx.fill();
+    ctx.fillStyle = "#451a03";
+    ctx.beginPath(); ctx.arc(0, -22.2, 9.5, Math.PI * 0.95, TWO_PI * 1.05); ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.arc(-3, -20, 1.25, 0, TWO_PI); ctx.arc(3.4, -20, 1.25, 0, TWO_PI); ctx.fill();
+    if (scared) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath(); ctx.ellipse(-7, -23.5, 1.7, 2.7, -0.25, 0, TWO_PI); ctx.fill();
+      ctx.fillStyle = "#7f1d1d"; ctx.beginPath(); ctx.ellipse(0, -15.5, 2.4, 1.8, 0, 0, TWO_PI); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* Spolužáci v lavicích s jemným dýcháním a mikinami */
+  function student(x, y, s, col, hair, phase) {
+    var bob = Math.sin(t * 2.1 + (phase || 0)) * 0.9;
+    ctx.save(); ctx.translate(x, y + bob); ctx.scale(s, s);
+    rr(-22, 11, 44, 27, 9, col, "rgba(15,23,42,0.3)", 1);
+    /* Kapuce / límec */
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.beginPath(); ctx.ellipse(0, 12.5, 13, 5.5, 0, 0, Math.PI); ctx.fill();
+    /* Rameno + stínování */
+    ctx.fillStyle = "rgba(255,255,255,0.12)";
+    ctx.beginPath(); ctx.ellipse(-10, 16, 7, 4, -0.35, 0, TWO_PI); ctx.fill();
+    /* Hlava a účes */
+    ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(0, 0, 15, 0, TWO_PI); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.14)";
+    ctx.beginPath(); ctx.arc(-5, -5.5, 6.2, Math.PI * 1.1, Math.PI * 1.85); ctx.fill();
+    ctx.fillStyle = "#fed7aa";
+    ctx.beginPath(); ctx.arc(-14.5, 1, 2.3, 0, TWO_PI); ctx.arc(14.5, 1, 2.3, 0, TWO_PI); ctx.fill();
+    ctx.restore();
+  }
+
+  /* ---------- Třída 9.B s oknem na Hradec, světelnými kužely a tabulí ---------- */
+  function drawClassroom() {
+    var ceilG = ctx.createLinearGradient(0, 0, 0, 62);
+    ceilG.addColorStop(0, "#cbd5e1"); ceilG.addColorStop(1, "#f1f5f9");
+    poly([[0, 0], [360, 0], [310, 60], [50, 60]], ceilG);
+    /* Stropní zářivky */
+    poly([[84, 18], [156, 18], [148, 28], [92, 28]], "#ffffff", "#94a3b8", 1);
+    poly([[204, 18], [276, 18], [268, 28], [212, 28]], "#ffffff", "#94a3b8", 1);
+
+    /* Boční a zadní zdi + obklad */
+    var lwG = ctx.createLinearGradient(0, 0, 50, 0);
+    lwG.addColorStop(0, "#fde68a"); lwG.addColorStop(1, "#fef3c7");
+    poly([[0, 0], [50, 60], [50, 244], [0, 292]], lwG);
+    poly([[0, 200], [50, 168], [50, 244], [0, 292]], "#86efac");
+
+    var rwG = ctx.createLinearGradient(310, 0, 360, 0);
+    rwG.addColorStop(0, "#fef08a"); rwG.addColorStop(1, "#f59e0b");
+    poly([[360, 0], [310, 60], [310, 244], [360, 292]], rwG);
+    poly([[360, 200], [310, 168], [310, 244], [360, 292]], "#6ee7b7");
+
+    var bwG = ctx.createLinearGradient(0, 60, 0, 244);
+    bwG.addColorStop(0, "#fef9c3"); bwG.addColorStop(0.55, "#fef08a"); bwG.addColorStop(1, "#fde047");
+    ctx.fillStyle = bwG; ctx.fillRect(50, 60, 260, 108);
+    var dadoG = ctx.createLinearGradient(0, 168, 0, 244);
+    dadoG.addColorStop(0, "#6ee7b7"); dadoG.addColorStop(1, "#34d399");
+    ctx.fillStyle = dadoG; ctx.fillRect(50, 168, 260, 76);
+    ctx.fillStyle = "#b45309"; ctx.fillRect(50, 166, 260, 3);
+
+    /* Rohová ambientní okluze */
+    ctx.fillStyle = "rgba(15,23,42,0.08)";
+    ctx.fillRect(48, 60, 5, 184); ctx.fillRect(307, 60, 5, 184);
+
+    /* Okno vlevo s denním Hradcem Králové + květina */
+    drawHradecWindow(8, 72, 34, 152, false);
+    /* Paprsky denního světla šikmo třídou */
+    poly([[42, 78], [218, 128], [218, 262], [42, 224]], "rgba(254,249,195,0.14)");
+    poly([[42, 118], [186, 168], [186, 296], [42, 244]], "rgba(255,255,255,0.08)");
+    rr(54, 226, 13, 18, 2.5, "#b45309", "#78350f", 1);
+    ctx.fillStyle = "#16a34a";
+    ctx.beginPath(); ctx.ellipse(57, 219, 5.2, 9, -0.45, 0, TWO_PI); ctx.ellipse(64, 218, 5.2, 10, 0.42, 0, TWO_PI); ctx.fill();
+
+    /* Dveře vpravo s okénkem a cedulkou */
+    poly([[352, 86], [320, 96], [320, 232], [352, 252]], "#7c2d12", "#451a03", 1.5);
+    poly([[346, 102], [326, 108], [326, 144], [346, 140]], "#bae6fd", "#451a03", 1);
+    ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(325, 174, 2.6, 0, TWO_PI); ctx.fill();
+    rr(314, 78, 38, 11, 2, "#f8fafc", "#64748b", 0.8);
+    ctx.fillStyle = "#0f172a"; ctx.font = "800 5.4px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("CHEMIE", 333, 83.5);
+
+    /* Nástěnné hodiny vlevo od tabule + periodická tabulka vpravo */
+    ctx.fillStyle = "#451a03"; ctx.beginPath(); ctx.arc(59, 108, 9, 0, TWO_PI); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(59, 108, 7.2, 0, TWO_PI); ctx.fill();
+    ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(59, 108); ctx.lineTo(59 + Math.cos(t * 0.15) * 4.5, 108 + Math.sin(t * 0.15) * 4.5);
+    ctx.moveTo(59, 108); ctx.lineTo(59 + Math.cos(t * 1.1) * 5.6, 108 + Math.sin(t * 1.1) * 5.6); ctx.stroke();
+
+    rr(295, 76, 14, 28, 1.5, "#f8fafc", "#64748b", 0.7);
+    var pCols = ["#fb7185", "#38bdf8", "#facc15", "#34d399"];
+    for (var pr = 0; pr < 5; pr++) {
+      for (var pc = 0; pc < 3; pc++) {
+        ctx.fillStyle = pCols[(pr + pc) % pCols.length];
+        ctx.fillRect(297 + pc * 3.4, 79 + pr * 4.6, 2.8, 3.6);
+      }
+    }
+
+    /* Zelená 3D tabule se dřevěným rámem a křídovým prachem */
+    var bx = 68, by = 64, bw = 224, bh = 102;
+    rr(bx + 2, by + 3, bw, bh, 6, "rgba(15,23,42,0.22)");
+    var brdG = ctx.createLinearGradient(bx, by, bx, by + bh);
+    brdG.addColorStop(0, "#14532d"); brdG.addColorStop(0.55, "#0f5132"); brdG.addColorStop(1, "#093a23");
+    rr(bx, by, bw, bh, 6, brdG, "#78350f", 5.5);
+    rr(bx + 3, by + 3, bw - 6, bh - 6, 3, null, "rgba(255,255,255,0.08)", 1);
+    /* Křídová šmouha */
+    ctx.fillStyle = "rgba(255,255,255,0.05)";
+    ctx.beginPath(); ctx.ellipse(bx + 76, by + 48, 54, 18, -0.15, 0, TWO_PI); ctx.fill();
+
+    var chalk = CHALK_LINES[chalkIdx];
+    ctx.save(); ctx.beginPath(); ctx.rect(bx + 5, by + 5, bw - 10, bh - 10); ctx.clip();
+    function fitChalk(txt, maxW, maxPx, style) {
+      var px = maxPx;
+      while (px > 7) {
+        ctx.font = (style || "italic ") + px.toFixed(1) + "px Georgia,serif";
+        if (ctx.measureText(txt).width <= maxW) break;
+        px -= 0.5;
+      }
+      return ctx.font;
+    }
+    var maxTW = bw - 22;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = fitChalk(chalk[0], maxTW, 10.6, "italic 700 ");
+    ctx.fillText(chalk[0], bx + bw / 2, by + 18);
+    ctx.fillStyle = "rgba(167,243,208,0.92)"; ctx.font = fitChalk(chalk[1], maxTW, 10);
+    ctx.fillText(chalk[1], bx + bw / 2, by + 38);
+    ctx.fillStyle = "rgba(186,230,253,0.92)"; ctx.font = fitChalk(chalk[2], maxTW, 10);
+    ctx.fillText(chalk[2], bx + bw / 2, by + 57);
+    ctx.fillStyle = "rgba(253,224,71,0.85)"; ctx.font = fitChalk("HABRMANKA • 9.B", maxTW, 8.6, "700 ");
+    ctx.fillText("HABRMANKA • 9.B", bx + bw / 2, by + 75);
+    ctx.restore();
+    /* Kovová lišta + barevné křídy + houba */
+    ctx.fillStyle = "#cbd5e1"; ctx.fillRect(bx - 3, by + bh - 1, bw + 6, 4.5);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(bx + 16, by + bh - 5, 16, 3.8);
+    ctx.fillStyle = "#facc15"; ctx.fillRect(bx + 36, by + bh - 5, 14, 3.8);
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(bx + 54, by + bh - 5, 12, 3.8);
+    rr(bx + bw - 38, by + bh - 7, 23, 6.5, 2, "#78350f", "#facc15", 0.8);
+
+    /* Perspektivní dřevěná podlaha */
+    var flG = ctx.createLinearGradient(0, 244, 0, 440);
+    flG.addColorStop(0, "#d97706"); flG.addColorStop(0.5, "#b45309"); flG.addColorStop(1, "#78350f");
+    poly([[0, 292], [50, 244], [310, 244], [360, 292], [360, 440], [0, 440]], flG);
+    ctx.strokeStyle = "rgba(69,26,3,0.28)"; ctx.lineWidth = 1;
+    for (var i = 1; i < 6; i++) {
+      ctx.beginPath(); ctx.moveTo(50 + i * 52, 244); ctx.lineTo(i * 72, 440); ctx.stroke();
+    }
+    ctx.fillStyle = "#451a03"; ctx.fillRect(50, 241, 260, 4);
+  }
+
+  /* ---------- Kroužkový sešit + reálné 5-prsté ruce + živé psaní ---------- */
+  function drawNotesAndWritingHand() {
+    poly([[26, 355], [220, 355], [228, 440], [10, 440]], "rgba(35,14,2,0.38)");
+    poly([[22, 348], [216, 348], [224, 440], [10, 440]], "#1d4ed8", "#1e3a8a", 1.5);
+    /* Tloušťka listů po bocích */
+    poly([[212, 351], [218, 351], [226, 440], [218, 440]], "#e2e8f0", "#94a3b8", 0.7);
+    poly([[27, 351], [116, 351], [110, 440], [16, 440]], "#f8fafc", "#cbd5e1", 1);
+    poly([[117, 351], [210, 351], [218, 440], [111, 440]], "#fffef7", "#cbd5e1", 1);
+
+    /* Stín uprostřed vazby */
+    var gut = ctx.createLinearGradient(104, 0, 128, 0);
+    gut.addColorStop(0, "rgba(15,23,42,0)"); gut.addColorStop(0.5, "rgba(15,23,42,0.14)"); gut.addColorStop(1, "rgba(15,23,42,0)");
+    ctx.fillStyle = gut; ctx.fillRect(104, 351, 24, 89);
+
+    ctx.strokeStyle = "#bfdbfe"; ctx.lineWidth = 0.9;
+    for (var li = 0; li < 6; li++) {
+      var ly = 365 + li * 12.2, shift = li * 1.1;
+      ctx.beginPath(); ctx.moveTo(27 - shift, ly); ctx.lineTo(114 - shift * 0.4, ly);
+      ctx.moveTo(119 + shift * 0.3, ly); ctx.lineTo(208 + shift * 0.85, ly); ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(244,63,94,0.48)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(42, 351); ctx.lineTo(35, 440); ctx.stroke();
+
+    /* Dvojitá kovová spirála procházející dírkami */
+    for (var sp = 0; sp < 7; sp++) {
+      var sy = 358 + sp * 12.4, sx = 116.5 - sp * 0.7;
+      ctx.fillStyle = "#334155";
+      ctx.beginPath(); ctx.arc(sx - 4.2, sy, 1.5, 0, TWO_PI); ctx.arc(sx + 4.2, sy, 1.5, 0, TWO_PI); ctx.fill();
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(sx, sy, 4.1, -Math.PI * 0.75, Math.PI * 0.75); ctx.stroke();
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.arc(sx, sy - 0.5, 4.1, -Math.PI * 0.65, Math.PI * 0.1); ctx.stroke();
+    }
+
+    /* Levá strana */
+    ctx.fillStyle = "rgba(253,224,71,0.52)"; ctx.fillRect(43, 356, 62, 7.5);
+    ctx.fillStyle = "#1e293b"; ctx.font = "italic 700 7.2px Georgia,serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("9.B Chemie", 44, 360);
+    ctx.fillStyle = "#334155"; ctx.font = "italic 6.2px Georgia,serif";
+    ctx.fillText("Hodina: Janková", 43, 372);
+    ctx.fillText("Téma: buňka", 42, 384);
+    ctx.fillText("• ATP = energie", 41, 396);
+    ctx.fillText("• H₂O kapalina", 40, 408);
+
+    /* Živé psaní na pravé straně */
+    var activeLine = Math.min(NOTE_LINES.length - 1, Math.floor(noteProgress));
+    var activeFrac = Math.max(0, Math.min(1, noteProgress - activeLine));
+    var penX = 132, penY = 365, penLift = 0;
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    for (var nl = 0; nl < NOTE_LINES.length; nl++) {
+      if (nl > activeLine) break;
+      var str = NOTE_LINES[nl], frac = nl < activeLine ? 1 : activeFrac;
+      var rawIdx = str.length * frac;
+      var charCnt = Math.max(1, Math.round(rawIdx));
+      var shown = str.slice(0, charCnt);
+      var nx = 123 + nl * 0.45, ny = 362.5 + nl * 12.2;
+      if (nl === 0) {
+        ctx.fillStyle = "rgba(250,204,21,0.46)";
+        ctx.fillRect(nx - 1, ny - 4, Math.min(80, shown.length * 4.2), 7.5);
+      }
+      ctx.font = (nl === 0 ? "italic 700 " : "italic ") + "6.8px Georgia,serif";
+      ctx.fillStyle = "#1e3a8a"; ctx.fillText(shown, nx, ny);
+      if (nl === activeLine) {
+        /* Světlejší právě zasychající písmenko */
+        var lastCh = str.charAt(charCnt - 1);
+        var prevW = ctx.measureText(str.slice(0, charCnt - 1)).width;
+        if (lastCh && lastCh !== " ") {
+          ctx.fillStyle = "#2563eb"; ctx.fillText(lastCh, nx + prevW, ny);
+        }
+        penX = Math.min(204, nx + ctx.measureText(shown).width + 0.8);
+        penY = ny + 1;
+        if (lastCh === " " || frac > 0.96) penLift = 2.5;
+      }
+    }
+
+    /* ---- LEVÁ RUKA (5 prstů) přidržující okraj sešitu ---- */
+    ctx.save(); ctx.translate(16, 416); ctx.rotate(0.18);
+    ctx.fillStyle = "rgba(15,23,42,0.18)";
+    ctx.beginPath(); ctx.ellipse(10, 4, 15, 11, -0.1, 0, TWO_PI); ctx.fill();
+    /* Rukáv mikiny 9.B */
+    rr(-22, 10, 34, 42, 8, "#1e3a8a", "#60a5fa", 1.2);
+    ctx.fillStyle = "#172554"; ctx.fillRect(-22, 10, 34, 7);
+    /* Dlaň + zápěstí */
+    rr(-8, -3, 21, 18, 7, "#f5cba7", "#b5764f", 0.9);
+    /* 4 prsty roztažené po kraji stránky + palec */
+    drawFinger(6, -9, 4.8, 12, 2.2, -0.35, true);
+    drawFinger(9, -3.5, 5.0, 14, 2.3, -0.16, true);
+    drawFinger(9, 2.5, 4.8, 13, 2.2, 0.02, true);
+    drawFinger(6, 8, 4.4, 10.5, 2.1, 0.22, true);
+    drawFinger(2, -8.5, 5.6, 13, 2.6, -1.05, true);
+    ctx.restore();
+
+    /* ---- PRAVÁ RUKA (realistický 5-prstý tříbodový úchop kolem propisky) ---- */
+    var writing = (st === "play" || st === "idle") && puffBlend < 0.35;
+    var bobX = writing ? Math.sin(t * 26) * 1.15 : 0;
+    var bobY = writing ? (Math.cos(t * 36) * 1.2 - penLift) : (-3.5 * puffBlend);
+    var px = penX + bobX, py = penY + bobY;
+
+    ctx.save(); ctx.translate(px, py);
+    /* Přesný stín špičky pera */
+    ctx.fillStyle = "rgba(15,23,42,0.2)";
+    ctx.beginPath(); ctx.ellipse(2.5 + penLift * 0.4, 2.5, 4.2, 1.8, 0.32, 0, TWO_PI); ctx.fill();
+
+    /* 1. Prsteník a malík opřené o papír pod perem */
+    ctx.fillStyle = "rgba(15,23,42,0.12)";
+    ctx.beginPath(); ctx.ellipse(4, 3, 9, 4.5, 0.2, 0, TWO_PI); ctx.fill();
+    drawFinger(6, -1, 5.2, 13, 2.4, 2.55, true, "#e9b68e", "#be8159");
+    drawFinger(10, 4.5, 4.6, 11, 2.1, 2.42, true, "#e3ac82", "#b5764f");
+
+    /* 2. Gelová průhledná propiska s inkoustovou trubičkou */
+    ctx.save(); ctx.rotate(-0.52 - (writing ? Math.sin(t * 22) * 0.03 : 0.12 * puffBlend));
+    poly([[-1.1, 0], [1.1, 0], [2.4, -7.5], [-2.4, -7.5]], "#cbd5e1", "#64748b", 0.5);
+    ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(0, -0.4, 0.9, 0, TWO_PI); ctx.fill();
+    /* Gumový úchop */
+    rr(-3, -19, 6, 11.5, 1.5, "#1e3a8a", "#0f172a", 0.6);
+    ctx.strokeStyle = "#3b82f6"; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(-2.6, -11); ctx.lineTo(2.6, -11); ctx.moveTo(-2.6, -14); ctx.lineTo(2.6, -14); ctx.moveTo(-2.6, -17); ctx.lineTo(2.6, -17); ctx.stroke();
+    /* Kouřově průhledné tělo + modrá náplň uvnitř */
+    rr(-2.9, -49, 5.8, 30, 1.8, "rgba(226,232,240,0.82)", "#475569", 0.75);
+    ctx.fillStyle = "#1d4ed8"; ctx.fillRect(-0.9, -44, 1.8, 25);
+    ctx.fillStyle = "rgba(255,255,255,0.65)"; ctx.fillRect(-2.1, -47, 1.1, 26);
+    /* Kovový klip a stiskátko */
+    rr(-3.1, -52.5, 6.2, 4.2, 1.4, "#cbd5e1", "#64748b", 0.6);
+    ctx.fillStyle = "#94a3b8"; ctx.fillRect(2.6, -47, 1.4, 17);
+    ctx.restore();
+
+    /* 3. Prostředník podpírající pero zespodu */
+    drawFinger(-1.5, -5.5, 5.5, 13.5, 2.5, -0.45, false, "#f3c39b", "#c5875f");
+
+    /* 4. Dlaň & zápěstí mířící dolů mimo vape ruku */
+    ctx.save(); ctx.rotate(0.86);
+    var wg = ctx.createLinearGradient(0, -10, 0, 14);
+    wg.addColorStop(0, "#fce0c5"); wg.addColorStop(1, "#dfa57b");
+    rr(-4, -10, 26, 20, 8, wg, "#b5764f", 0.9);
+    /* Rukáv 9.B mikiny */
+    rr(14, -12, 46, 26, 8, "#1e3a8a", "#60a5fa", 1.3);
+    ctx.fillStyle = "#172554"; ctx.fillRect(14, -12, 8, 26);
+    ctx.strokeStyle = "rgba(147,197,253,0.4)"; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(22, -10); ctx.lineTo(22, 12); ctx.stroke();
+    ctx.restore();
+
+    /* 5. Ukazovák shora na gripu + palec z přední strany */
+    drawFinger(7.5, -13.5, 5.7, 14, 2.7, 2.38, true, "#fde2c8", "#c98962");
+    drawFinger(11, -5.5, 6.2, 13.5, 3, 2.86, true, "#fce0c5", "#c5875f");
+    ctx.restore();
+  }
+
+  /* ---------- Krycí penál se zipem a zvýrazňovačem ---------- */
+  function drawPencilCase() {
+    ctx.save(); ctx.translate(228, 324);
+    poly([[0, 8], [104, 8], [116, 33], [-6, 33]], "rgba(35,14,2,0.36)");
+    var pcG = ctx.createLinearGradient(0, 0, 0, 25);
+    pcG.addColorStop(0, "#334155"); pcG.addColorStop(0.45, "#1e293b"); pcG.addColorStop(1, "#0f172a");
+    rr(2, 0, 102, 24, 8, pcG, "#475569", 1.4);
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(10, 4, 86, 2.8);
+    /* Vyčnívající žlutý zvýrazňovač + zoubkovaný zip */
+    rr(14, -6, 12, 8, 2, "#facc15", "#a16207", 0.8);
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.8;
+    ctx.setLineDash([2.5, 1.5]);
+    ctx.beginPath(); ctx.moveTo(8, 12); ctx.lineTo(96, 12); ctx.stroke();
+    ctx.setLineDash([]);
+    rr(80, 9, 12, 6, 2, "#e2e8f0", "#475569", 0.8);
+    ctx.fillStyle = "#0f172a"; ctx.fillRect(82, 11, 4, 2);
+    ctx.restore();
+  }
+
+  /* ---------- Detailní tělo pod-vaporizéru (sdílené i pro scénu důtky) ---------- */
+  function drawVapeBody(F, activePuff, heat, slosh) {
+    /* Duckbill ergonomický náustek + kanálek + kapky kondenzátu */
+    poly([[-6.8, -24], [6.8, -24], [4.9, -38.5], [-4.9, -38.5]], "#0f172a", "#475569", 0.9);
+    ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(-3.6, -37.2, 1.8, 12);
+    rr(-3.1, -39.2, 6.2, 2.4, 1, "#020617");
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.beginPath(); ctx.arc(2.4, -30, 0.7, 0, TWO_PI); ctx.arc(-1.8, -27.5, 0.6, 0, TWO_PI); ctx.fill();
+
+    /* Průhledný PCTG pod s přelévajícím se liquidem a viditelnou spirálkou */
+    rr(-11, -25, 22, 16.5, 4, "rgba(15,23,42,0.88)", "#64748b", 1.1);
+    ctx.save(); rrPath(-9.5, -23.5, 19, 13.5, 3); ctx.clip();
+    /* Vnitřní kovový komín + bavlna */
+    ctx.fillStyle = "#475569"; ctx.fillRect(-2.4, -23.5, 4.8, 13.5);
+    ctx.fillStyle = "#f8fafc"; ctx.fillRect(-3.5, -14.5, 1.4, 3.8); ctx.fillRect(2.1, -14.5, 1.4, 3.8);
+    /* Sloshing e-liquid */
+    var waveL = -17.2 + Math.sin(t * 4.2) * 0.7 + slosh;
+    var waveR = -17.2 - Math.sin(t * 4.2) * 0.7 - slosh;
+    var liqG = ctx.createLinearGradient(0, -19, 0, -9);
+    liqG.addColorStop(0, F.color); liqG.addColorStop(1, F.dark);
+    poly([[-10, waveL], [10, waveR], [10, -8.5], [-10, -8.5]], liqG);
+    ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(-10, waveL); ctx.lineTo(10, waveR); ctx.stroke();
+    /* Bublinky v liquidu */
+    ctx.fillStyle = "rgba(255,255,255,0.68)";
+    for (var bi = 0; bi < 3; bi++) {
+      var by = -11 - ((t * (5 + bi * 2) + bi * 3.1) % 6);
+      ctx.beginPath(); ctx.arc((bi - 1) * 4.5 + Math.sin(t * 3 + bi) * 0.8, by, 0.9, 0, TWO_PI); ctx.fill();
+    }
+    /* Žhnoucí mesh spirálka uvnitř komína + pára v nádržce */
+    if (heat > 0.08) {
+      var cg = ctx.createRadialGradient(0, -16, 0.4, 0, -16, 7.5);
+      cg.addColorStop(0, "rgba(255,244,214," + (heat * 0.95) + ")");
+      cg.addColorStop(0.5, "rgba(251,146,60," + (heat * 0.55) + ")");
+      cg.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, -16, 7.5, 0, TWO_PI); ctx.fill();
+      ctx.fillStyle = "rgba(" + F.smoke + "," + (heat * 0.45) + ")";
+      ctx.fillRect(-9.5, -23.5, 19, 6);
+    }
+    /* Odlesk skla podu */
+    poly([[-7.5, -23.5], [-2.8, -23.5], [-6.2, -10.5], [-9.2, -10.5]], "rgba(255,255,255,0.22)");
+    ctx.restore();
+
+    /* Chromovaný límec spojení podu a těla */
+    ctx.fillStyle = "#94a3b8"; ctx.fillRect(-12.2, -9.8, 24.4, 2.2);
+
+    /* Broušené anodizované tělo + boční barevný panel */
+    var bodyG = ctx.createLinearGradient(-13, 0, 13, 0);
+    bodyG.addColorStop(0, "#0f172a"); bodyG.addColorStop(0.2, "#475569");
+    bodyG.addColorStop(0.42, "#1e293b"); bodyG.addColorStop(0.75, F.body); bodyG.addColorStop(1, "#090d16");
+    rr(-12.8, -8, 25.6, 44, 7, bodyG, "#64748b", 1.2);
+    ctx.fillStyle = F.trim; ctx.globalAlpha = 0.88;
+    ctx.fillRect(8.4, -2.5, 2.8, 32); ctx.globalAlpha = 1;
+    ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(-9.2, -5, 1.5, 36);
+
+    /* Airflow otvory na boku */
+    ctx.fillStyle = "#020617";
+    ctx.fillRect(-13.2, -2.5, 2.3, 4.5); ctx.fillRect(-13.2, 4, 2.3, 4);
+
+    /* Micro OLED displej — svítí jen při potahu */
+    rr(-7.4, 2.5, 13.6, 19.5, 2.6, "#020617", "#475569", 0.9);
+    if (activePuff > 0.1) {
+      ctx.globalAlpha = activePuff;
+      ctx.fillStyle = F.color; ctx.font = "900 5.4px system-ui,sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("18W", -0.6, 7.2);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "700 4px monospace";
+      ctx.fillText(holdT.toFixed(1) + "s 0.8Ω", -0.6, 12.2);
+      ctx.fillStyle = "#34d399"; ctx.fillRect(-5.2, 15.6, 9.2, 2.2);
+      ctx.fillStyle = F.color; ctx.fillRect(-5.2, 18.8, Math.min(9.2, 9.2 * bubble + 1.4), 1.4);
+      ctx.globalAlpha = 1;
+    }
+
+    /* Fire tlačítko s LED kroužkem + spodní LED proužek */
+    ctx.beginPath(); ctx.arc(-0.6, -2.6, 3.3, 0, TWO_PI);
+    ctx.fillStyle = "#334155"; ctx.fill();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = activePuff > 0.1 ? F.color : "#64748b"; ctx.stroke();
+    if (activePuff > 0.15) {
+      ctx.fillStyle = F.color; ctx.beginPath(); ctx.arc(-0.6, -2.6, 1.8, 0, TWO_PI); ctx.fill();
+    }
+    rr(-5.5, 26.5, 9.8, 2.2, 1, activePuff > 0.1 ? F.color : "#1e293b");
+  }
+
+  /* ---------- Anatomická 5-prstá ruka svírající vaporizér ---------- */
+  function drawConcealedVaporizerAndHand() {
+    var F = FLAVORS[flavor];
+    var tr = getVapeTransform();
+
+    /* Jemná barevná záře na desce lavice i v okolí náustku při žhavení */
+    if (bubble > 0.02 || coilHeat > 0.06) {
+      var glowR = 28 + bubble * 145 + coilHeat * 30;
+      var ag = ctx.createRadialGradient(tr.vx - 6, tr.vy - 18, 4, tr.vx - 6, tr.vy - 18, glowR);
+      ag.addColorStop(0, "rgba(" + F.smoke + "," + Math.min(0.45, 0.16 * coilHeat + bubble * 0.30) + ")");
+      ag.addColorStop(1, "rgba(" + F.smoke + ",0)");
+      ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(tr.vx - 6, tr.vy - 18, glowR, 0, TWO_PI); ctx.fill();
+    }
+
+    ctx.save(); ctx.translate(tr.vx, tr.vy); ctx.rotate(tr.tilt);
+
+    /* Stín dlaně na lavici */
+    ctx.fillStyle = "rgba(15,23,42,0.32)";
+    ctx.beginPath(); ctx.ellipse(2, 18, 26, 18, -0.2, 0, TWO_PI); ctx.fill();
+
+    /* Zadní část dlaně pod vapem */
+    var palmG = ctx.createLinearGradient(-12, 4, 22, 24);
+    palmG.addColorStop(0, "#e8b38a"); palmG.addColorStop(1, "#be8159");
+    rr(-14, 2, 34, 30, 12, palmG, "#a26844", 0.9);
+
+    /* Samotný vaporizér */
+    drawVapeBody(F, puffBlend, coilHeat, liquidSlosh);
+
+    /* 4 anatomicky oddělené prsty zprava obepínající tělo (ukazovák, prostředník, prsteník, malík!) */
+    var gripShift = (1 - puffBlend) * 5.2;
+    drawFinger(-3 - gripShift * 0.4, 2.2 - gripShift * 0.15, 6.8, 19.5, 3.2, 0.05, false, "#fde2c8", "#cf9168");
+    drawFinger(-3.5 - gripShift * 0.45, 9.6 - gripShift * 0.1, 7.1, 20.5, 3.3, 0.02, false, "#fce0c5", "#cb8d64");
+    drawFinger(-2.8 - gripShift * 0.4, 17.1 - gripShift * 0.05, 6.7, 19, 3.1, -0.02, false, "#f7d4b6", "#c4865e");
+    drawFinger(-1.2 - gripShift * 0.35, 24.0, 5.9, 16.5, 2.8, -0.07, false, "#f2caa9", "#ba7c55");
+
+    /* Palec vpředu vlevo — v klidu přikryje OLED displej, při potahu sjede na fire tlačítko */
+    var thumbY = 7.5 - (1 - puffBlend) * 3.5;
+    var thumbAng = -1.28 + puffBlend * 0.24;
+    ctx.save(); ctx.translate(-12, thumbY + 13); ctx.rotate(thumbAng);
+    var thG = ctx.createLinearGradient(0, -5, 0, 6);
+    thG.addColorStop(0, "#ffe4cc"); thG.addColorStop(0.65, "#f0b98e"); thG.addColorStop(1, "#cc8e65");
+    rr(-1, -5.2, 18.5, 10.4, 5, thG, "#a96e49", 0.9);
+    ctx.strokeStyle = "rgba(154,90,56,0.45)"; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(7.5, -3.5); ctx.lineTo(7.5, 3.5); ctx.stroke();
+    rr(11.8, -3.3, 4.6, 6.6, 2.2, "rgba(255,244,238,0.88)", "rgba(180,115,90,0.5)", 0.55);
+    ctx.restore();
+
+    /* Zápěstí a žebrovaný rukáv 9.B mikiny kryjící spodek vapu */
+    var cuffY = 26 - (1 - puffBlend) * 3;
+    rr(-22, cuffY, 48, 36, 10, "#1d4ed8", "#60a5fa", 1.3);
+    ctx.fillStyle = "#172554"; ctx.fillRect(-22, cuffY, 48, 7);
+    ctx.strokeStyle = "rgba(147,197,253,0.35)"; ctx.lineWidth = 0.9;
+    for (var rx = -17; rx <= 21; rx += 5.5) {
+      ctx.beginPath(); ctx.moveTo(rx, cuffY); ctx.lineTo(rx, cuffY + 7); ctx.stroke();
+    }
+    ctx.restore();
+
+    /* Jemná jiskřička + odlesk LED u náustku při aktivním syčení */
+    if (puffBlend > 0.45 && sizzleT > 0.04) {
+      var tip = getVapeMouthTip();
+      ctx.fillStyle = "rgba(255,255,255,0.78)";
+      ctx.beginPath(); ctx.arc(tip.x, tip.y, 1.6 + Math.random() * 1.4, 0, TWO_PI); ctx.fill();
+    }
+  }
+
+  /* ---------- Vícevrstvá pára s jemným rozptylem v paprsku okna ---------- */
+  function drawSmoke() {
+    var sset = smokeSprites[flavor] || smokeSprites[0];
+    if (bubble > 0.05) {
+      for (var hb = 0; hb < hazeBands.length; hb++) {
+        var bnd = hazeBands[hb];
+        var alpha = Math.min(0.42, (bubble - 0.04) * (0.35 - hb * 0.05));
+        if (alpha <= 0.01) continue;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(sset[hb % 2], bnd.x, bnd.y - bubble * 24, bnd.w, 66 + bubble * 24);
+      }
+      ctx.globalAlpha = 1;
+    }
+    for (var p = 0; p < particles.length; p++) {
+      var pt = particles[p];
+      var prog = 1 - pt.life / pt.maxLife;
+      var fade = prog < 0.14 ? prog / 0.14 : Math.pow(1 - (prog - 0.14) / 0.86, 1.32);
+      var a = pt.alphaBase * fade;
+      if (a <= 0.01) continue;
+      var spr = (smokeSprites[pt.fi] || smokeSprites[0])[pt.vi];
+      var sz = pt.r * 2.35;
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot);
+      ctx.drawImage(spr, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- Eskorta do ředitelny ---------- */
+  function drawEscort() {
+    if (escort.phase === 1) {
+      drawClassroom(); drawSmoke();
+      ctx.fillStyle = "rgba(225,29,72,0.16)"; ctx.fillRect(0, 0, DW, DH);
+      var p = Math.min(1, escort.t / 1.4);
+      var ty = 206 + p * 84, ts = 1.18 + p * 0.65;
+      drawJankova(180, ty, ts, true, p < 0.95, Voice.speaking && Voice.speaker === "teacher" ? 0.8 : 0, { angry: true, holdingVape: true });
+      rr(164, ty - 62 * ts, 32, 32, 16, "#e11d48", "#fef08a", 2.2);
+      ctx.fillStyle = "#ffffff"; ctx.font = "900 22px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("!", 180, ty - 45.5 * ts);
+      rr(14, 12, 332, 26, 9, "rgba(15,23,42,.94)", "#f43f5e", 1.8);
+      ctx.fillStyle = "#fda4af"; ctx.font = "900 11.5px system-ui,sans-serif";
+      ctx.fillText("🚨 NAČAPÁN! JANKOVÁ JDE PRO TEBE!", 180, 25);
+      if (!escort.kidSaid) drawSpeechBubble("Okamžitě ten vaporizér odevzdej! Jdeme do ředitelny!", 180, ty - 42 * ts, 252, "#f43f5e");
+      else drawSpeechBubble("Ne, prosím, jen ne do ředitelny!", 180, 390, 220, "#38bdf8");
+    } else if (escort.phase === 2) {
+      var hw = ctx.createLinearGradient(0, 0, 0, 270);
+      hw.addColorStop(0, "#0f172a"); hw.addColorStop(0.65, "#1e293b"); hw.addColorStop(1, "#0f2f2b");
+      ctx.fillStyle = hw; ctx.fillRect(0, 0, DW, 270);
+      ctx.fillStyle = "#065f46"; ctx.fillRect(0, 174, DW, 96);
+      ctx.fillStyle = "#fbbf24"; ctx.fillRect(0, 172, DW, 3);
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(0, 0, DW, 36);
+      var scX = (escort.t * 92) % 120;
+      for (var i = -1; i < 4; i++) {
+        var lx = i * 120 - scX;
+        poly([[lx + 34, 24], [lx + 86, 24], [lx + 114, 270], [lx + 6, 270]], "rgba(254,249,195,0.08)");
+        ctx.fillStyle = "#fef9c3"; ctx.fillRect(lx + 36, 16, 48, 7);
+        rr(lx + 10, 62, 54, 180, 4, "#334155", "#64748b", 1.5);
+        rr(lx + 14, 68, 46, 168, 2, "#475569", "#1e293b", 1);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(lx + 20, 78, 34, 3.5); ctx.fillRect(lx + 20, 85, 34, 3.5); ctx.fillRect(lx + 20, 92, 34, 3.5);
+        ctx.fillStyle = "#38bdf8"; ctx.fillRect(lx + 50, 148, 4, 12);
+      }
+      ctx.fillStyle = "#cbd5e1"; ctx.fillRect(0, 270, DW, 170);
+      for (var tx = -1; tx < 8; tx++) {
+        for (var ty2 = 0; ty2 < 3; ty2++) {
+          if ((tx + ty2) % 2 === 0) {
+            ctx.fillStyle = ty2 === 0 ? "#64748b" : "#94a3b8";
+            ctx.fillRect(tx * 60 - (scX % 60), 270 + ty2 * 56, 60, 56);
+          }
+        }
+      }
+      var fg2 = ctx.createLinearGradient(0, 270, 0, 440);
+      fg2.addColorStop(0, "rgba(15,23,42,0.34)"); fg2.addColorStop(0.5, "rgba(15,23,42,0)"); fg2.addColorStop(1, "rgba(2,6,23,0.42)");
+      ctx.fillStyle = fg2; ctx.fillRect(0, 270, DW, 170);
+      var doorX = 330 - Math.max(0, (escort.t - 1.6)) * 105;
+      rr(doorX - 4, 88, 94, 182, 6, "#291002", "#d97706", 2);
+      rr(doorX, 92, 86, 178, 4, "#78350f", "#451a03", 3);
+      rr(doorX + 10, 112, 66, 22, 4, "#fbbf24", "#78350f", 1.5);
+      ctx.fillStyle = "#1c1917"; ctx.font = "900 9.5px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("ŘEDITELNA", doorX + 43, 123);
+      ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(doorX + 12, 186, 4.2, 0, TWO_PI); ctx.fill();
+      var bob = Math.sin(t * 14) * 3;
+      drawJankova(138, 252 + bob, 1.55, true, true, Voice.speaking && Voice.speaker === "teacher" ? 0.75 : 0, { angry: true, holdingVape: true });
+      drawStudent9B(210, 266 - bob, 1.48, true, true);
+      rr(14, 12, 332, 26, 9, "rgba(15,23,42,.92)", "#fbbf24", 1.6);
+      ctx.fillStyle = "#fde68a"; ctx.font = "900 11px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("🏫 CESTA CHODBOU DO ŘEDITELNY…", 180, 25);
+      drawSpeechBubble("Tohle už panu řediteli vysvětlíš sám!", 160, 178, 240, "#f43f5e");
+    } else {
+      ctx.fillStyle = "#291002"; ctx.fillRect(0, 0, DW, DH);
+      var rw = ctx.createLinearGradient(0, 62, 0, 330);
+      rw.addColorStop(0, "#141b38"); rw.addColorStop(0.7, "#1e2954"); rw.addColorStop(1, "#451f0a");
+      ctx.fillStyle = rw; ctx.fillRect(60, 62, 240, 270);
+      ctx.fillStyle = "#d97706"; ctx.fillRect(60, 232, 240, 3);
+      drawHradecWindow(78, 82, 74, 68, true);
+      rr(102, 240, 156, 78, 6, "#5c1d0c", "#d97706", 2);
+      ctx.fillStyle = "#9a3412"; ctx.fillRect(98, 236, 164, 7);
+      rr(144, 220, 72, 18, 3, "#1e1b18", "#fbbf24", 1.4);
+      ctx.fillStyle = "#fde047"; ctx.font = "900 8.8px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("PAN ŘEDITEL", 180, 229);
+      var dw = 120 * (1 - escort.doorOpen);
+      if (dw > 2) {
+        rr(60, 62, dw, 270, 2, "#78350f", "#451a03", 3);
+        rr(300 - dw, 62, dw, 270, 2, "#78350f", "#451a03", 3);
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath(); ctx.arc(60 + dw - 10, 198, 4, 0, TWO_PI); ctx.arc(300 - dw + 10, 198, 4, 0, TWO_PI); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(255,240,190," + (escort.doorOpen * 0.56) + ")";
+      ctx.fillRect(0, 0, DW, DH);
+    }
+  }
+
+  /* ---------- Ředitelna + VELKÁ KOŽENÁ TŘÍDNÍ KNIHA 9.B + živé razítko ---------- */
+  function drawStampScene() {
+    var F = FLAVORS[flavor];
+    var wallG = ctx.createLinearGradient(0, 0, 0, 148);
+    wallG.addColorStop(0, "#141b38"); wallG.addColorStop(0.65, "#1e2954"); wallG.addColorStop(1, "#121833");
+    ctx.fillStyle = wallG; ctx.fillRect(0, 0, DW, 148);
+    ctx.fillStyle = "#291509"; ctx.fillRect(0, 0, DW, 24);
+    for (var bxi = 10; bxi < DW; bxi += 58) rr(bxi, 3, 50, 17, 2, "#451a03", "#78350f", 1);
+    var oakG = ctx.createLinearGradient(0, 114, 0, 148);
+    oakG.addColorStop(0, "#5c2d12"); oakG.addColorStop(1, "#2d1305");
+    ctx.fillStyle = oakG; ctx.fillRect(0, 114, DW, 34);
+    var brG = ctx.createLinearGradient(0, 112, 0, 116);
+    brG.addColorStop(0, "#fef08a"); brG.addColorStop(0.5, "#d97706"); brG.addColorStop(1, "#92400e");
+    ctx.fillStyle = brG; ctx.fillRect(0, 112, DW, 4);
+
+    drawHradecWindow(18, 40, 74, 66, true);
+
+    /* Nástěnné hodiny s kývajícím se kyvadlem */
+    ctx.fillStyle = "#451a03"; ctx.beginPath(); ctx.arc(180, 66, 20, 0, TWO_PI); ctx.fill();
+    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#fef9c3"; ctx.beginPath(); ctx.arc(180, 66, 16, 0, TWO_PI); ctx.fill();
+    ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(180, 66); ctx.lineTo(180, 55); ctx.moveTo(180, 66); ctx.lineTo(189, 70); ctx.stroke();
+    ctx.save(); ctx.translate(180, 84); ctx.rotate(Math.sin(t * 4.5) * 0.34);
+    ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 16); ctx.stroke();
+    ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(0, 17, 3.6, 0, TWO_PI); ctx.fill();
+    ctx.restore();
+
+    /* Zarámovaná cedulka školy */
+    rr(256, 44, 86, 56, 5, "#0f172a", "#d97706", 2);
+    ctx.fillStyle = "#fde68a"; ctx.font = "900 8px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("ZŠ HABRMANOVA", 299, 62);
+    ctx.fillStyle = "#94a3b8"; ctx.font = "700 7px sans-serif"; ctx.fillText("ŘEDITELNA", 299, 74);
+    ctx.fillStyle = "#fb7185"; ctx.font = "800 7px sans-serif"; ctx.fillText("ŠK. ROK 2026/27", 299, 87);
+
+    /* Mahagonový stůl */
+    var deskG = ctx.createLinearGradient(0, 144, 0, DH);
+    deskG.addColorStop(0, "#7c2d12"); deskG.addColorStop(0.45, "#5c1d0c"); deskG.addColorStop(1, "#320f05");
+    ctx.fillStyle = deskG; ctx.fillRect(0, 144, DW, DH - 144);
+    ctx.fillStyle = brG; ctx.fillRect(0, 143, DW, 4);
+    ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 1.2;
+    for (var gy0 = 166; gy0 < DH; gy0 += 22) {
+      ctx.beginPath(); ctx.moveTo(0, gy0); ctx.lineTo(DW, gy0 + Math.sin(gy0) * 3); ctx.stroke();
+    }
+
+    /* Hrneček s kávou + stoupající pára */
+    rr(30, 152, 22, 20, 4, "#f8fafc", "#94a3b8", 1.4);
+    ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(53, 162, 5.4, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+    ctx.fillStyle = "#451a03"; ctx.beginPath(); ctx.ellipse(41, 155, 8, 2.8, 0, 0, TWO_PI); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1.3;
+    for (var stI = 0; stI < 2; stI++) {
+      var stY = (t * 18 + stI * 9) % 16;
+      ctx.beginPath(); ctx.moveTo(37 + stI * 7, 149 - stY); ctx.lineTo(39 + stI * 7 + Math.sin(t * 4 + stI) * 2, 141 - stY); ctx.stroke();
+    }
+
+    /* Zabavený vape ležící na stole s doznívajícím obláčkem */
+    ctx.save(); ctx.translate(222, 166); ctx.rotate(1.48); ctx.scale(0.55, 0.55);
+    drawVapeBody(F, 0, 0.08, 0);
+    ctx.restore();
+    ctx.fillStyle = "rgba(" + F.smoke + ",0.28)";
+    ctx.beginPath(); ctx.arc(196 + Math.sin(t * 2) * 3, 156 - (t * 12) % 14, 4.5, 0, TWO_PI); ctx.fill();
+
+    /* Inkoustový polštářek */
+    rr(278, 156, 54, 18, 4, "#1e293b", "#94a3b8", 1.4);
+    rr(284, 160, 42, 10, 2, "#991b1b");
+
+    /* Horní lišta DTMF */
+    var dialCnt = Math.min(9, Math.floor(stampT / 0.09) + 1);
+    var dialFmt = "724123456".slice(0, dialCnt).replace(/(\d{3})(?=\d)/g, "$1 ");
+    rr(14, 7, 332, 26, 9, "rgba(15,23,42,.95)", "#f43f5e", 1.8);
+    ctx.fillStyle = Math.sin(t * 14) > 0 ? "#ef4444" : "#fda4af";
+    ctx.beginPath(); ctx.arc(28, 20, 4.2, 0, TWO_PI); ctx.fill();
+    ctx.fillStyle = "#fda4af"; ctx.font = "900 10.5px system-ui,sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("📞 VYTÁČÍ SE RODIČŮM:", 38, 20);
+    ctx.fillStyle = "#7dd3fc"; ctx.font = "900 11px monospace"; ctx.textAlign = "right";
+    ctx.fillText(dialFmt, 334, 20);
+
+    /* Velká kožená TŘÍDNÍ KNIHA 9.B */
+    var bx = 22, by = 190, bw = 316, bh = 198;
+    ctx.fillStyle = "rgba(0,0,0,0.42)";
+    ctx.beginPath(); ctx.ellipse(180, by + bh + 12, bw / 2 + 12, 13, 0, 0, TWO_PI); ctx.fill();
+    var coverG = ctx.createLinearGradient(0, by, 0, by + bh);
+    coverG.addColorStop(0, "#9b1c1c"); coverG.addColorStop(1, "#5f1313");
+    rr(bx - 6, by - 6, bw + 12, bh + 12, 10, coverG, "#d4a017", 2);
+    rr(bx - 2, by - 2, bw + 4, bh + 4, 8, null, "rgba(231,183,58,0.68)", 1);
+    /* Zlaté kovové rohy + jemná textura kůže */
+    ctx.fillStyle = "#e7b73a";
+    [[bx - 6, by - 6, 1, 1], [bx + bw + 6, by - 6, -1, 1], [bx - 6, by + bh + 6, 1, -1], [bx + bw + 6, by + bh + 6, -1, -1]].forEach(function (c) {
+      ctx.beginPath(); ctx.moveTo(c[0], c[1] + c[3] * 18); ctx.lineTo(c[0], c[1]); ctx.lineTo(c[0] + c[2] * 18, c[1]); ctx.closePath(); ctx.fill();
+    });
+    ctx.fillStyle = "#e9dcb8"; ctx.fillRect(bx + 4, by + bh - 1, bw - 8, 7);
+    ctx.strokeStyle = "rgba(120,90,40,0.45)"; ctx.lineWidth = 0.8;
+    for (var pg = 0; pg < 3; pg++) {
+      ctx.beginPath(); ctx.moveTo(bx + 5, by + bh + 1 + pg * 2); ctx.lineTo(bx + bw - 5, by + bh + 1 + pg * 2); ctx.stroke();
+    }
+    for (var sg = 0; sg < 4; sg++) {
+      ctx.beginPath();
+      ctx.moveTo(bx + 2 - sg, by + 4 + sg); ctx.lineTo(bx + 2 - sg, by + bh - 2);
+      ctx.moveTo(bx + bw - 2 + sg, by + 4 + sg); ctx.lineTo(bx + bw - 2 + sg, by + bh - 2); ctx.stroke();
+    }
+
+    var pX = bx + 6, pY = by + 4, pW = bw - 12, pH = bh - 8;
+    var pgG = ctx.createLinearGradient(pX, 0, pX + pW, 0);
+    pgG.addColorStop(0, "#efe2c0"); pgG.addColorStop(0.45, "#fffaf0"); pgG.addColorStop(0.5, "#cbb889");
+    pgG.addColorStop(0.55, "#fffaf0"); pgG.addColorStop(1, "#efe2c0");
+    rr(pX, pY, pW, pH, 3, pgG, "#bfa978", 1);
+
+    ctx.strokeStyle = "rgba(59,130,246,0.26)"; ctx.lineWidth = 0.9;
+    for (var ln = 0; ln < 9; ln++) {
+      var ly = pY + 42 + ln * 15.5;
+      ctx.beginPath(); ctx.moveTo(pX + 8, ly); ctx.lineTo(172, ly); ctx.moveTo(188, ly); ctx.lineTo(pX + pW - 8, ly); ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(220,38,38,0.48)"; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(pX + 13, pY + 6); ctx.lineTo(pX + 13, pY + pH - 6); ctx.stroke();
+
+    /* LEVÁ STRANA: úřední údaje + live datum + tabulka + 7 červených puntíků */
+    var now = new Date();
+    var todayStr = now.getDate() + ". " + (now.getMonth() + 1) + ".";
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#7f1d1d"; ctx.font = "900 10.5px Georgia,serif";
+    ctx.fillText("TŘÍDNÍ KNIHA • 9.B", pX + 19, pY + 21);
+    ctx.fillStyle = "#92400e"; ctx.font = "700 7px sans-serif";
+    ctx.fillText("ZŠ Habrmanova • šk. rok 2026/27", pX + 19, pY + 32);
+    ctx.strokeStyle = "#d4a017"; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(pX + 19, pY + 36); ctx.lineTo(170, pY + 36); ctx.stroke();
+
+    ctx.fillStyle = "#1e293b"; ctx.font = "700 8.2px system-ui,sans-serif";
+    ctx.fillText("Třída: 9.B (" + ROWS[row].name + ")", pX + 19, pY + 52);
+    ctx.fillText("Předmět: Přírodopis / Chemie", pX + 19, pY + 67);
+    ctx.fillText("Učitelka: p. uč. Janková", pX + 19, pY + 82);
+    ctx.fillText("Přístroj: Vape (" + F.name + ")", pX + 19, pY + 97);
+    ctx.fillStyle = "#b91c1c"; ctx.font = "900 8.4px system-ui,sans-serif";
+    ctx.fillText("Přestupek: Tajný vaping!", pX + 19, pY + 112);
+
+    var tbX = pX + 19, tbY = pY + 123, tbW = 122, tbH = 42;
+    ctx.strokeStyle = "rgba(51,65,85,0.5)"; ctx.lineWidth = 1; ctx.strokeRect(tbX, tbY, tbW, tbH);
+    ctx.beginPath(); ctx.moveTo(tbX + 40, tbY); ctx.lineTo(tbX + 40, tbY + tbH);
+    ctx.moveTo(tbX, tbY + 16); ctx.lineTo(tbX + tbW, tbY + 16); ctx.stroke();
+    ctx.fillStyle = "#334155"; ctx.font = "800 7px sans-serif";
+    ctx.fillText("Datum", tbX + 6, tbY + 11); ctx.fillText("Výsledek", tbX + 46, tbY + 11);
+    ctx.fillStyle = "#475569"; ctx.font = "700 7px sans-serif";
+    ctx.fillText(todayStr, tbX + 6, tbY + 30); ctx.fillText("Skóre: " + Math.floor(score) + " b.", tbX + 46, tbY + 27);
+    ctx.fillStyle = "#dc2626"; ctx.font = "900 6.8px sans-serif";
+    ctx.fillText("Výslech selhal", tbX + 46, tbY + 38);
+    ctx.fillStyle = "#b91c1c";
+    for (var d = 0; d < 7; d++) {
+      ctx.beginPath(); ctx.arc(pX + 24 + d * 17, pY + 177, 2.5, 0, TWO_PI); ctx.fill();
+    }
+
+    /* PRAVÁ STRANA: živě psaný červený zápis + podpis */
+    ctx.fillStyle = "#7f1d1d"; ctx.font = "900 9.6px Georgia,serif"; ctx.textAlign = "center";
+    ctx.fillText("KÁZEŇSKÝ ZÁPIS", 256, pY + 21);
+    ctx.strokeStyle = "#d4a017"; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(192, pY + 36); ctx.lineTo(320, pY + 36); ctx.stroke();
+
+    var notes = [
+      "Žák tajně vapoval pod lavicí,",
+      "příchuť: " + F.name + ".",
+      "Výmluva u ředitele selhala.",
+      "Závažné porušení řádu —",
+      "voláno zákonným zástupcům!"
+    ];
+    var writeP = Math.min(1, stampT / 1.02);
+    var totalChars = notes.join("").length;
+    var shown = Math.floor(writeP * totalChars);
+    var penX = 194, penY = pY + 52;
+    ctx.textAlign = "left"; ctx.fillStyle = "#b91c1c"; ctx.font = "italic 700 8.2px Georgia,serif";
+    var rem = shown;
+    for (var ni = 0; ni < notes.length; ni++) {
+      var lineTxt = notes[ni];
+      var part = lineTxt.slice(0, Math.max(0, rem));
+      var ly2 = pY + 52 + ni * 15.2;
+      if (part) { ctx.fillText(part, 192, ly2); penX = 192 + ctx.measureText(part).width; penY = ly2 - 2; }
+      rem -= lineTxt.length;
+    }
+    ctx.fillStyle = "#334155"; ctx.font = "italic 7.6px Georgia,serif";
+    ctx.fillText("Podpis: p. uč. Janková", 214, pY + 132);
+    ctx.strokeStyle = "#1e3a8a"; ctx.lineWidth = 0.85;
+    ctx.beginPath(); ctx.moveTo(232, pY + 135); ctx.quadraticCurveTo(268, pY + 139, 304, pY + 133); ctx.stroke();
+
+    /* Červená záložka */
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath(); ctx.moveTo(176, pY); ctx.lineTo(184, pY);
+    ctx.lineTo(184, by + bh + 22); ctx.lineTo(180, by + bh + 15); ctx.lineTo(176, by + bh + 22); ctx.closePath(); ctx.fill();
+
+    /* Animovaná modro-zlatá propiska při psaní */
+    if (writeP > 0 && writeP < 1) {
+      ctx.save(); ctx.translate(penX, penY); ctx.rotate(-0.82);
+      ctx.fillStyle = "#1e3a8a"; ctx.fillRect(0, -2.5, 32, 5);
+      ctx.fillStyle = "#fbbf24"; ctx.fillRect(28, -2.5, 6, 5);
+      ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.moveTo(0, -2.5); ctx.lineTo(-7, 0); ctx.lineTo(0, 2.5); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    /* Razítko: sjede shora, otiskne se v 1.25 s pod textem (nikdy nepřekryje zápis!) */
+    var sDown = Math.max(0, Math.min(1, (stampT - 0.92) / 0.33));
+    var sEase = sDown * sDown * (3 - 2 * sDown);
+    var sLift = Math.max(0, Math.min(1, (stampT - 1.48) / 0.42));
+    var sLiftEase = sLift * sLift * (3 - 2 * sLift);
+    if (stampHit) {
+      var impactAge = Math.max(0, stampT - 1.25);
+      if (impactAge < 0.45) {
+        var rP = impactAge / 0.45;
+        ctx.strokeStyle = "rgba(220,38,38," + (0.68 * (1 - rP)) + ")";
+        ctx.lineWidth = 3.2 * (1 - rP);
+        ctx.beginPath(); ctx.ellipse(256, 354, 48 + rP * 44, 22 + rP * 20, -0.14, 0, TWO_PI); ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(185,28,28,0.58)";
+      [[-58, -14], [56, -11], [-44, 20], [48, 18], [62, 5]].forEach(function (sp) {
+        ctx.beginPath(); ctx.arc(256 + sp[0], 354 + sp[1], 1.5, 0, TWO_PI); ctx.fill();
+      });
+      ctx.save(); ctx.translate(256, 354); ctx.rotate(-0.14);
+      rr(-56, -22, 112, 44, 7, "rgba(220,38,38,0.14)", "rgba(185,28,28,0.94)", 3.2);
+      rr(-51, -17, 102, 34, 4.5, null, "rgba(185,28,28,0.85)", 1.3);
+      ctx.fillStyle = "#b91c1c"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "900 20px system-ui,sans-serif"; ctx.fillText("DŮTKA!", 0, -5);
+      ctx.font = "800 6.9px system-ui,sans-serif"; ctx.fillText("ŘEDITELSKÁ • ZÁPIS 9.B", 0, 8.5);
+      ctx.font = "700 5.6px system-ui,sans-serif"; ctx.fillText("VOLÁNO RODIČŮM", 0, 15.5);
+      ctx.restore();
+    }
+    if (stampT > 0.84 && sLift < 1) {
+      var stOffY = -124 * (1 - sEase) - 140 * sLiftEase;
+      ctx.fillStyle = "rgba(0,0,0," + (0.28 * sEase * (1 - sLift)) + ")";
+      ctx.beginPath(); ctx.ellipse(256, 360, 42 * (1.2 - 0.2 * sEase), 12, 0, 0, TWO_PI); ctx.fill();
+      ctx.save(); ctx.translate(256, 348 + stOffY);
+      rr(-10, -56, 20, 38, 8, "#78350f", "#451a03", 1.5);
+      ctx.fillStyle = "#92400e"; ctx.beginPath(); ctx.ellipse(0, -56, 13, 8, 0, 0, TWO_PI); ctx.fill();
+      ctx.fillStyle = "#d4a017"; ctx.fillRect(-13, -18, 26, 6);
+      rr(-44, -12, 88, 12, 3, "#451a03", "#1c0a02", 1.2);
+      ctx.fillStyle = "#b91c1c"; ctx.fillRect(-40, 0, 80, 6);
+      ctx.restore();
+    }
+  }
+
+  /* ---------- Hlavní kreslení ---------- */
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#0b1220"; ctx.fillRect(0, 0, cv.width, cv.height);
+    var dipY = puffBlend * 3.5 * dpr;
+    ctx.setTransform(
+      dpr * k, 0, 0, dpr * k,
+      ox * dpr + (shake ? (Math.random() - 0.5) * 9 * shake * dpr : 0),
+      oy * dpr + dipY + (shake ? (Math.random() - 0.5) * 6 * shake * dpr : 0)
+    );
+
+    if (st === "escort") { drawEscort(); return; }
+    if (st === "stamp") { drawStampScene(); return; }
+
+    drawClassroom();
+
+    var turned = teacher.phase === "turn";
+    var flipCos = Math.cos(teacherTurnAnim * Math.PI);
+    var showFront = flipCos < 0;
+    var flipScale = Math.max(0.14, Math.abs(flipCos));
+    var mouth = (Voice.speaking && Voice.speaker === "teacher") ? 0.55 + Math.abs(Math.sin(t * 18)) * 0.45 : 0;
+    drawJankova(180, 206, 1.18, showFront, false, mouth, { angry: turned, flipScale: flipScale });
+
+    /* Štítek učitelky nad hlavou + odpočet vlevo */
+    var col = turned ? "#ef4444" : (teacher.t < 1 ? "#f59e0b" : "#34d399");
+    rr(122, 146, 116, 16, 8, "rgba(15,23,42,0.88)", "rgba(255,255,255,0.22)", 1);
+    ctx.fillStyle = "#f1f5f9"; ctx.font = "800 9.6px system-ui,sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("Učitelka Janková", 180, 154);
+
+    rr(12, 170, 74, 22, 11, col, "#fff", 1.8);
+    ctx.fillStyle = "#fff"; ctx.font = "900 10.5px system-ui,sans-serif";
+    ctx.fillText(turned ? "OTÁČÍ SE!" : Math.max(0, teacher.t).toFixed(1) + " s", 49, 181);
+
+    if (st === "play" && Voice.speaking && Voice.text) {
+      drawSpeechBubble(Voice.text, 240, 143, 198, turned ? "#f43f5e" : "#22d3ee");
+    }
+
+    /* Lavice se spolužáky */
+    var cols = ["#64748b", "#ec4899", "#0ea5e9", "#a855f7"];
+    rr(78, 250, 204, 11, 5, "#92400e", "#451a03", 1);
+    student(124, 246, 0.78, cols[0], "#3b2314", 0.3);
+    student(236, 246, 0.78, cols[1], "#a0522d", 1.7);
+    rr(56, 288, 248, 13, 6, "#92400e", "#451a03", 1.1);
+    student(112, 284, 0.9, cols[2], "#2a170c", 2.9);
+    student(248, 284, 0.9, cols[3], "#b4693a", 4.1);
+
+    /* Přední lavice s okrajem, dřevokresbou a odleskem LED vapu */
+    rr(0, 332, 360, 10, 4, "#78350f");
+    var fg = ctx.createLinearGradient(0, 336, 0, 440);
+    fg.addColorStop(0, "#f59e0b"); fg.addColorStop(0.55, "#d97706"); fg.addColorStop(1, "#b45309");
+    poly([[0, 338], [360, 338], [360, 440], [0, 440]], fg);
+    ctx.strokeStyle = "rgba(120,53,15,0.18)"; ctx.lineWidth = 1.1;
+    for (var wg = 0; wg < 6; wg++) {
+      var wy = 348 + wg * 16;
+      ctx.beginPath(); ctx.moveTo(0, wy); ctx.bezierCurveTo(120, wy + 2, 240, wy - 2, 360, wy + 1); ctx.stroke();
+    }
+    if (coilHeat > 0.08) {
+      var F = FLAVORS[flavor];
+      var dg = ctx.createRadialGradient(294, 412, 8, 294, 412, 92);
+      dg.addColorStop(0, "rgba(" + F.smoke + "," + (coilHeat * 0.24) + ")");
+      dg.addColorStop(1, "rgba(" + F.smoke + ",0)");
+      ctx.fillStyle = dg; ctx.fillRect(190, 338, 170, 102);
+    }
+
+    drawPencilCase();
+    drawNotesAndWritingHand();
+    drawConcealedVaporizerAndHand();
+    drawSmoke();
+
+    ctx.font = "900 16px system-ui,sans-serif";
+    ctx.fillStyle = "#38bdf8"; ctx.textAlign = "center";
+    pops.forEach(function (p) { ctx.globalAlpha = 1 - p.a; ctx.fillText("+" + p.v, p.x, p.y - p.a * 48); });
+    ctx.globalAlpha = 1;
+
+    if (turned && st === "play") {
+      var vig = ctx.createRadialGradient(180, 220, 95, 180, 220, 285);
+      vig.addColorStop(0, "rgba(239,68,68,0.06)"); vig.addColorStop(1, "rgba(239,68,68,0.34)");
+      ctx.fillStyle = vig; ctx.fillRect(-20, -20, 400, 480);
+    }
+    if (flash > 0) {
+      ctx.fillStyle = "rgba(52,211,153," + (flash * 0.35) + ")"; ctx.fillRect(-20, -20, 400, 480);
+    }
+  }
+
+  function resize() {
+    var w = cv.clientWidth || 360, h = cv.clientHeight || 440;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    k = Math.min(w / DW, h / DH); ox = (w - DW * k) / 2; oy = (h - DH * k) / 2;
+  }
+  window.addEventListener("resize", resize);
+  function loop(ts) {
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
+    update(dt); draw(); requestAnimationFrame(loop);
+  }
+  resize(); setRow(2); $("fb").textContent = best;
+  requestAnimationFrame(function (ts) { last = ts; requestAnimationFrame(loop); });
+})();
+<\/script>
+</body>
+</html>
+</script>
